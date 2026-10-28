@@ -1,0 +1,30 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "ollama_url": "http://127.0.0.1:11434",
+  "ollama_options": {
+    "num_ctx": 8192,
+    "num_predict": 1024,
+    "temperature": 0.1,
+    "top_p": 0.9,
+    "seed": 42
+  },
+  "keep_alive": "30m",
+  "chunk_max_lines": 110,
+  "chunk_overlap_lines": 20,
+  "scan_mode": "auto",
+  "vuln_groups": [
+    {"name": "mem_int", "classes": ["memory", "integer"]},
+    {"name": "inj_path", "classes": ["injection", "path_file"]},
+    {"name": "logic_crypto_race", "classes": ["auth_logic", "crypto_secret", "race"]}
+  ],
+  "use_hints": true,
+  "use_tools": true,
+  "max_tool_steps": 3,
+  "verify": true,
+  "verify_min_confidence": 0.35,
+  "verify_top_k_per_chunk": 3,
+  "per_call_timeout_sec": 90,
+  "total_budget_sec": 1800,
+  "max_findings_per_call": 4,
+  "output_dir": "./output"
+}
