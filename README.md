@@ -1,4 +1,4 @@
-# 🛡️ Yerel Agentic Zafiyet Tespit Sistemi (v2.0)
+# 🛡️ Yerel Agentic Zafiyet Tespit Sistemi 
 
 ![Network](https://img.shields.io/badge/A%C4%9F_Ba%C4%9Flant%C4%B1s%C4%B1-%25100_%C3%87evrimd%C4%B1%C5%9F%C4%B1_(Air--Gapped)-critical)
 ![Dependencies](https://img.shields.io/badge/Ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-S%C4%B1f%C4%B1r_Harici_Paket_(Python_Stdlib)-brightgreen)
