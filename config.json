@@ -1,5 +1,6 @@
 {
   "model": "qwen2.5-coder:7b",
+  "seed_corpus_path": "data/seed_rag_corpus.json",
   "ollama_url": "http://127.0.0.1:11434",
   "ollama_options": {
     "num_ctx": 8192,
