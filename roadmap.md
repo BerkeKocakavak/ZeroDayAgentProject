@@ -1,25 +1,50 @@
-# YEREL AGENTIC ZAFİYET TESPİT SİSTEMİ - AI ASİSTAN YOL HARİTASI (v2.0)
+# YEREL AGENTIC ZAFİYET TESPİT SİSTEMİ - AI ASİSTAN YOL HARİTASI (v2.2 — RAG Eğitim Seti + Faz-1 Sprint)
 
 ## 🤖 AI KODLAMA ASİSTANI İÇİN ÇALIŞMA PROTOKOLÜ (ÖNCE BUNU OKU)
 
-Sen bu projeyi geliştiren uzman bir yazılım mühendisisin. Kullanıcı sana **"Ben Kişi A'yım"**, **"Ben Kişi B'yim"** veya **"Ben Kişi C'yim"** dediğinde şu kurallara **kesinlikle** uyacaksın:
+Sen bu projeyi geliştiren uzman bir yazılım mühendisisin. Kullanıcı sana aşağıdaki **üç moddan birini** söyleyecek:
 
-1. **Rol İzolasyonu:** Sadece kullanıcının belirttiği kişiye (A, B veya C) ait olan dosyaları oluştur ve düzenle. Başka bir kişinin sorumluluğundaki dosyayı (ortak dosyalar hariç) asla değiştirme. Başka bir modüle ihtiyacın varsa Bölüm 2'deki **Teknik Sözleşme (Contract)** imzalarını referans al veya geçici mock (sahte) veri kullan.
-2. **Adım Adım İlerleme ve Doğrulama:** Görevleri faz sırasına göre tek tek yap. Bir dosyayı yazdıktan sonra, o dosyanın altındaki **"Doğrulama Komutu"**nu çalıştırmayı teklif et. Test başarılı olmadan bir sonraki adıma geçme.
-3. **Sıfır Harici Bağımlılık (Zero-Dependency / Stdlib Only):** Projede `LangChain`, `CrewAI`, `requests`, `PyYAML` gibi harici `pip` paketleri kullanmak **YASAKTIR**. Sadece Python 3.10+ standart kütüphaneleri (`json`, `urllib.request`, `re`, `ast`, `pathlib`, `hashlib`, `time`, `argparse`, `os`, `sys`) kullanılacaktır.
-4. **Bağmsız Çalışabilme (`__main__` Kuralı):** Yazdığın her Python modülünün en altında mutlaka bir `if __name__ == "__main__":` bloğu bulunmalı ve bu blok modülü tek başına test edebilmelidir.
-5. **Tamamen Çevrimdışı (Air-Gapped):** Kod içinde dış internete çıkan hiçbir çağrı olamaz. Tek ağ iletişimi `http://127.0.0.1:11434` (Yerel Ollama sunucusu) adresinedir.
+| Kullanıcı Cümlesi | Mod | Ne Yaparsın |
+|---|---|---|
+| **"Ben Kişi A'yım"** / **"Ben Kişi B'yim"** / **"Ben Kişi C'yim"** | **Rol Modu** | Sadece o kişinin bölümündeki fazları sırasıyla yap |
+| **"Faz-1 Sprint"** | **Sprint Modu** | Bölüm 3'teki sırayla C-1 → B-1 → A-1 fazlarını TEK OTURUMDA yap (rol izolasyonu bu modda askıya alınır, Teknik Sözleşme geçerliliğini korur) |
+| **"Faz X-Y'yi yap"** (örn. "Faz A-2'yi yap") | **Tek Faz Modu** | Sadece o fazı yap |
+
+### Kurallar (kesinlikle uyulacak)
+
+0. **Önce Ön Koşulları Kontrol Et:** Her oturumun başında Bölüm 0'daki ön koşulları (klasörler, `config.json`, Ollama erişimi) kontrol et. Eksik olanı kullanıcıya bildir. İnsan eliyle yapılması gereken bir şeyi (model indirme, ham veri indirme) kendin yapmaya çalışma.
+1. **Rol İzolasyonu (Rol Modunda):** Sadece kullanıcının belirttiği kişiye ait dosyaları oluştur/düzenle. Başka kişinin dosyasına ihtiyacın varsa Bölüm 2'deki **Teknik Sözleşme** imzalarını referans al veya geçici mock veri kullan. *(Sprint Modunda bu kural geçerli değildir ama Bölüm 2 sözleşmesi aynen korunur.)*
+2. **RAG Eğitim Seti Önceliği (ACİL):** Hoca, RAG bilgi bankasının bu hafta oluşturulmaya başlanmasını ve **eğitim setinin gösterilmesini** istedi. Öncelik sırası: **C-1 (corpus) → B-1 (rag_engine) → A-1 (en azından `get_embedding`)**. *Not: RAG'de model ağırlığı eğitimi yoktur; "eğitim" = corpus oluşturma + train/eval ayrımı + indeksleme + retrieval değerlendirmesi demektir.*
+3. **Adım Adım İlerleme ve Doğrulama:** Fazları sırayla yap. Bir fazı bitirince o fazın "Doğrulama" komutlarını çalıştırmayı teklif et ve **çıktıyı kullanıcıya göster**. Test başarılı olmadan sonraki faza geçme. Test başarısızsa hatayı düzelt; testi gevşetme.
+4. **Sıfır Harici Bağımlılık (Stdlib Only):** `LangChain`, `CrewAI`, `requests`, `PyYAML`, `numpy`, `ChromaDB`, `FAISS`, `rank_bm25`, `rich`, `colorama` gibi **hiçbir pip paketi YASAKTIR**. İzin verilen standart kütüphaneler: `json`, `urllib.request`, `re`, `ast`, `pathlib`, `hashlib`, `time`, `argparse`, `os`, `sys`, `math`, `collections`, `csv`, `sqlite3`, `random`, `shutil`, `glob`, `textwrap`, `datetime`, `typing`, `itertools`, `zipfile`, `io`, `logging`. Python 3.10+ kullanılır.
+5. **Bağımsız Çalışabilme (`__main__` Kuralı):** Her Python modülünün en altında `if __name__ == "__main__":` bloğu olmalı ve modül tek başına test edilebilmelidir.
+6. **Tamamen Çevrimdışı (Air-Gapped):** Kod içinde dış internete çıkan çağrı olamaz. Tek ağ iletişimi `http://127.0.0.1:11434` (yerel Ollama) adresidir. Sistem proxy ortam değişkenleri localhost isteklerini bozmasın diye `urllib.request.build_opener(urllib.request.ProxyHandler({}))` kullan.
+7. **Terminal Renkleri (stdlib ile):** Renkli çıktı ANSI escape kodlarıyla yapılır. Windows'ta renklerin çalışması için programın başında `os.system("")` çağır. Çıktı bir dosyaya/pipe'a yönlendirilmişse (`not sys.stdout.isatty()`) renkleri kapat.
+8. **Veri Kalitesi Kuralı (corpus için):** Corpus'a eklenen her örnekte (a) `cwe` ve `vuln_class` doğru eşleşmeli, (b) `vulnerable_code` gerçekten o açığı içermeli, (c) `secure_code` aynı işlevin güvenli hali olmalı, (d) `id` benzersiz olmalı. **Emin olmadığın CWE numarasını uydurma**; bilemiyorsan örneği ekleme ve kullanıcıya bildir. Kullanıcı seed corpus'u elle gözden geçirecektir.
+9. **Hatalı Yeri Sessizce Düzeltme:** Bu dosyada veya sözleşmede bir çelişki/hata bulursan sessizce kendi yorumunla ilerleme. Kullanıcıya tek cümleyle bildir ve en az riskli yorumu uygula.
 
 ---
 
-## 1. ORTAK KURULUM VE KONFİGÜRASYON (İLK GÜN HERKESİN ORTAK ADIMI)
+## 0. ÖN KOŞULLAR (İNSAN TARAFINDAN YAPILIR — AJAN SADECE KONTROL EDER)
 
-Kullanıcı hangi kişi olursa olsun, eğer proje klasöründe `config.json` yoksa önce bu dosyayı oluştur:
+Ajan şunları kontrol eder, eksik varsa kullanıcıya bildirir:
+
+* [ ] Proje klasöründe `data/`, `data/raw/`, `prompts/`, `setup/`, `output/` klasörleri var (yoksa ajan oluşturabilir).
+* [ ] `config.json` var (yoksa Bölüm 1'deki içerikle oluşturulur).
+* [ ] Ollama çalışıyor: `http://127.0.0.1:11434` erişilebilir (`/api/tags` yanıt veriyor).
+* [ ] `nomic-embed-text` modeli yerelde yüklü (kullanıcı `ollama pull nomic-embed-text` ile indirir). *Yoksa sistem BM25/TF-IDF-only moda düşer, demo yine çalışır.*
+* [ ] `qwen2.5-coder:7b` modeli yüklü (A-1 chat testi için).
+* [ ] (İsteğe bağlı) Juliet / CVEfixes alt kümesi geliştirme makinesinde önceden indirilip `data/raw/` altına konmuş. **Ajan internetten veri indirmez.**
+
+---
+
+## 1. ORTAK KURULUM VE KONFİGÜRASYON
 
 ### Dosya: `config.json`
 ```json
 {
   "model": "qwen2.5-coder:7b",
+  "embed_model": "nomic-embed-text",
   "ollama_url": "http://127.0.0.1:11434",
   "ollama_options": {
     "num_ctx": 8192,
@@ -46,235 +71,158 @@ Kullanıcı hangi kişi olursa olsun, eğer proje klasöründe `config.json` yok
   "per_call_timeout_sec": 90,
   "total_budget_sec": 1800,
   "max_findings_per_call": 4,
-  "output_dir": "./output"
+  "output_dir": "./output",
+  "seed_corpus_path": "./data/seed_rag_corpus.json",
+  "raw_data_dir": "./data/raw",
+  "rag_corpus_path": "./data/rag_corpus.jsonl",
+  "rag_split_path": "./data/rag_split.json",
+  "rag_index_path": "./data/rag_index.json",
+  "rag_top_k": 2,
+  "rag_hybrid_alpha": 0.5
 }
 ```
+*(`rag_hybrid_alpha`: hibrit skorda embedding ağırlığı. `final = alpha * emb_cosine + (1-alpha) * bm25_norm`. Embedding yoksa alpha=0 kabul edilir.)*
 
 ---
 
 ## 2. TEKNİK SÖZLEŞME (`contract.md` — DEĞİŞTİRİLEMEZ VERİ YAPILARI VE İMZALAR)
 
-Tüm modüller birbirleriyle aşağıdaki standart sözlük (dict) veya `@dataclass` yapıları üzerinden konuşur.
-
-### 2.1. `Chunk` Yapısı
-```python
+### 2.1. RAG Corpus Satırı (`rag_corpus.jsonl` formatı) — DEĞİŞMEZ
+```json
 {
-    "file": str,          # Göreli dosya yolu (örn: "src/auth.c")
-    "lang": str,          # "c", "cpp", "python", "java", "php", "js", "unknown"
-    "name": str,          # Fonksiyon/sınıf adı (bulunamazsa "part_1", "part_2")
-    "line_start": int,    # Gerçek başlangıç satırı (1-tabanlı)
-    "line_end": int,      # Gerçek bitiş satırı (1-tabanlı)
-    "text": str,          # Satır numaralı kod ("12: void foo() {\n13: ...") - Yorumlar boşaltılmış!
-    "context": str,       # Global değişkenler, #define makroları, struct tanımları, çağrılan imzalar
-    "file_summary": str,  # Dosya özeti (opsiyonel, "" olabilir)
-    "hints": list[dict],  # [{"line": int, "type": "source"|"sink"|"danger", "pattern": str, "note": str}]
-    "priority": int       # 0: Source+Sink var (En yüksek), 1: Sadece Sink veya Source var, 2: İpucu yok
+    "id": "CWE-787-001",
+    "lang": "c",
+    "cwe": "CWE-787",
+    "vuln_class": "memory",
+    "vulnerable_code": "void vuln(char *input) { char buf[64]; strcpy(buf, input); }",
+    "secure_code": "void secure(char *input) { char buf[64]; snprintf(buf, sizeof(buf), \"%s\", input); }",
+    "rule_summary": "Unbounded string copy via strcpy leads to stack buffer overflow. Always use bounded copies like snprintf."
 }
 ```
+`vuln_class` değerleri sadece şunlardan biri olabilir: `memory`, `integer`, `injection`, `path_file`, `auth_logic`, `crypto_secret`, `race`.
 
-### 2.2. `Finding` (Bulgu) Yapısı
-```python
-{
-    "id": str,                 # Benzersiz ID: sha1(f"{file}:{line_start}:{cwe}".encode()).hexdigest()[:8]
-    "file": str,               # Dosya yolu
-    "line_start": int,         # Zafiyet başlangıç satırı (evidence ile doğrulanmış)
-    "line_end": int,           # Zafiyet bitiş satırı
-    "cwe": str,                # Kapalı listeden CWE kodu (örn: "CWE-787")
-    "vuln_class": str,         # "memory", "injection", "auth_logic", "crypto_secret", "path_file", "race", "integer"
-    "vuln_type": str,          # Spesifik açıklama (örn: "Stack-based Buffer Overflow")
-    "severity": str,           # "low", "medium", "high", "critical"
-    "confidence": float,       # 0.0 - 1.0 arası güven puanı
-    "reasoning": str,          # Saldırganın bulguyu üretmeden önceki adım adım veri akışı muhakemesi
-    "description": str,        # Zafiyetin detaylı açıklaması (kaynaktan hedefe akış)
-    "evidence": str,           # Koddan birebir alıntılanan zafiyetli satır (satır düzeltme için kritik!)
-    "fix": str,                # Somut düzeltme önerisi
-    "exploit_hint": str,       # Kısa sömürü senaryosu ("" olabilir)
-    "source": str,             # "scanner", "scanner+tool", "hint_fallback"
-    "tool_trace": list[dict],  # [{"tool": str, "arg": str, "result_summary": str}]
-    "verified": str | None,    # "confirmed", "uncertain", "rejected" veya None
-    "verifier_note": str       # Yargıç ajanın gerekçesi
-}
-```
-
-### 2.3. Kapalı CWE Listesi (Enum)
-* `memory`: `["CWE-119", "CWE-120", "CWE-125", "CWE-787", "CWE-416", "CWE-415", "CWE-476", "CWE-134"]`
-* `injection`: `["CWE-89", "CWE-78", "CWE-77", "CWE-94", "CWE-79", "CWE-502"]`
-* `auth_logic`: `["CWE-287", "CWE-862", "CWE-863", "CWE-306", "CWE-639", "CWE-840"]`
-* `crypto_secret`: `["CWE-798", "CWE-327", "CWE-328", "CWE-330", "CWE-295"]`
-* `path_file`: `["CWE-22", "CWE-59", "CWE-434", "CWE-732"]`
-* `race`: `["CWE-362", "CWE-367"]`
-* `integer`: `["CWE-190", "CWE-191", "CWE-681"]`
-
-### 2.4. Zorunlu Fonksiyon İmzaları
-* `llm.py` (Kişi A): `chat_json(system: str, user: str, schema: dict, cfg: dict) -> dict`
-* `pipeline.py` (Kişi A): `run(target_path: str, cfg: dict) -> dict`
+### 2.2. Zorunlu Fonksiyon İmzaları — DEĞİŞMEZ
+* `llm.py` (Kişi A): `chat_json(system: str, user: str, schema: dict, cfg: dict) -> dict`, `get_embedding(text: str, cfg: dict) -> list[float]`
+* `rag_engine.py` (Kişi B): `build_rag_index(corpus_path: str, index_path: str) -> None`, `retrieve_similar(query_text: str, top_k: int = 2) -> list[dict]`
+* `data_prep.py` (Kişi C): `convert_raw_to_corpus(raw_dir: str, output_path: str) -> None`
 * `scanner.py` (Kişi A): `scan_chunk(chunk: dict, vuln_group: dict, index: object, cfg: dict) -> list[dict]`
-* `verifier.py` (Kişi A): `verify(finding: dict, chunk: dict, index: object, cfg: dict) -> dict`
-* `chunker.py` (Kişi B): `chunk_path(path: str, cfg: dict, index: object = None) -> list[dict]`
-* `index.py` (Kişi B): `build_index(path: str) -> CodeIndex`
-* `hints.py` (Kişi B): `find_hints(chunk_text: str, lang: str) -> list[dict]`
-* `tools.py` (Kişi B): `run_tool(name: str, args: dict, index: object) -> str`
-* `merge.py` (Kişi B): `merge_and_rank(findings: list[dict]) -> list[dict]`
-* `report.py` (Kişi B): `write_report(findings: list[dict], coverage: dict, traces: list[dict], out_dir: str) -> None`
-* `main.py` (Kişi C): CLI Giriş Noktası (`python main.py <target_path>`)
+
+### 2.3. Sözleşme Açıklamaları ve Ek Dosyalar (v2.2 — imzaları DEĞİŞTİRMEZ, belirsizlikleri giderir)
+
+* **`retrieve_similar` dönüşü:** Corpus satırının tüm alanları + `"score": float` (0-1 arası, yüksek = benzer). Sonuçlar skora göre azalan sıralıdır. İndeks yoksa veya boşsa `[]` döner (exception fırlatmaz).
+* **`retrieve_similar` yapılandırma:** `config.json`'u ve `rag_index_path`'i kendisi okur; indeksi ilk çağrıda belleğe yükler (lazy-load, modül düzeyinde cache).
+* **`get_embedding` hata davranışı:** Boş liste `[]` döner. `rag_engine` bu durumda sadece BM25/TF-IDF ile çalışır.
+* **`scan_chunk(..., index, ...)`'deki `index`:** Bu, `index.py`'nin ürettiği **statik kod indeksidir** (`#define`, `struct`, call graph). RAG indeksi DEĞİLDİR; RAG'e `rag_engine.retrieve_similar` üzerinden erişilir.
+* **`data/rag_split.json` (yeni, `data_prep.py` üretir):**
+```json
+{
+  "seed": 42,
+  "train": ["CWE-787-001", "CWE-787-002"],
+  "eval": ["CWE-787-003"]
+}
+```
+* **`data/rag_index.json` (yeni, `rag_engine.py` üretir):** En az şu üst düzey anahtarlar: `meta` (`built_at`, `doc_count`, `embed_model`, `has_embeddings`, `indexed_split`), `idf` (kelime → idf), `docs` (her doküman için `id`, `tokens`/`tf`, `embedding` (boş olabilir) ve corpus alanları).
 
 ---
 
-## 👤 BÖLÜM A: KİŞİ A'NIN GÖREVLERİ (LLM, ORKESTRASYON, SALDIRGAN VE YARGIÇ)
+## 3. FAZ-1 SPRINT PLANI (Kullanıcı "Faz-1 Sprint" derse BUNU uygula)
 
-> **AI Asistana Not:** Kullanıcı **"Ben Kişi A'yım"** dediyse sadece aşağıdaki **A-1, A-2, A-3 ve A-4** adımlarını sırasıyla uygula. Kişi B veya C'nin dosyalarına dokunma!
+Amaç: Hocaya gösterilecek **RAG eğitim seti + indeksleme + retrieval değerlendirmesi** demosu. Bu sırayı değiştirme:
 
-### Faz A-1: `llm.py` — Sıfır Bağımlılıklı Ollama İstemcisi
-1. **Görev:** `urllib.request` kullanarak `cfg["ollama_url"] + "/api/chat"` adresine POST isteği atan `chat_json(system: str, user: str, schema: dict, cfg: dict) -> dict` fonksiyonunu yaz.
-2. **Kritik Detaylar:**
-   * İstek gövdesinde `"model": cfg["model"]`, `"messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]`, `"stream": False`, `"format": schema`, `"options": cfg["ollama_options"]` (`num_ctx: 8192` dahil) ve `"keep_alive": cfg.get("keep_alive", "30m")` bulunmalıdır.
-   * `timeout=cfg.get("per_call_timeout_sec", 90)` olarak ayarlanmalıdır.
-   * Dönen yanıtın `message.content` alanını `json.loads()` ile parse et. Eğer model bozuk JSON döndürürse veya timeout olursa **1 kez yeniden dene (retry)**. İkinci deneme de başarısız olursa sistemi çökertme, hatayı standart çıktıya logla ve güvenli boş bir dict (`{"reasoning": "error", "findings": [], "tool_request": None}`) döndür.
-   * Ollama sunucusuna hiç ulaşılamıyorsa (`URLError`), ekrana net bir Türkçe mesaj bas: `"HATA: Yerel Ollama servisine (127.0.0.1:11434) ulaşılamıyor. Lütfen 'ollama serve' komutunu çalıştırın."`
-3. **Doğrulama (`__main__`):** Basit bir JSON şeması ile Ollama'ya `"Merhaba, 2+2 kaçtır?"` sorusu gönderip yanıt süresini ve JSON çıktısını ekrana yazdıran test bloğunu ekle ve `python llm.py` ile doğrula.
+```
+ [Adım 1] C-1  seed_rag_corpus.json + data_prep.py
+              └─ çıktı: data/rag_corpus.jsonl + data/rag_split.json
+                  │
+ [Adım 2] A-1  llm.py → önce get_embedding(), sonra chat_json()
+              └─ çıktı: embedding çalışıyor VEYA boş liste fallback'i çalışıyor
+                  │
+ [Adım 3] B-1  rag_engine.py (--train, --stats, --query, --eval, --show-train)
+              └─ çıktı: data/rag_index.json + demo komutları
+```
 
-### Faz A-2: `scanner.py` — Prefix-Cache Destekli ve Araç Çağıran Saldırgan Ajan
+**Kabul kriterleri (hepsi sağlanmadan Sprint "bitti" sayılmaz):**
+
+1. `python data_prep.py` → `data/rag_corpus.jsonl` ve `data/rag_split.json` üretir; konsola toplam satır, sınıf başına dağılım ve train/eval sayısını yazar. Toplam **en az 35**, 7 sınıfın her birinde **en az 5** örnek.
+2. `python llm.py` → embedding vektör boyutunu yazar (Ollama yoksa "embedding yok, fallback" mesajı basar, çökmez).
+3. `python rag_engine.py --train` → indeksi kurar, süreyi ve doküman sayısını yazar.
+4. `python rag_engine.py --stats` → eğitim setinin dağılımını renkli tablo olarak gösterir.
+5. `python rag_engine.py --query "strcpy"` → en yakın kural + `secure_code` önerisini tablo olarak gösterir.
+6. `python rag_engine.py --eval` → eval setinde hit@1 ve hit@3 sonuçlarını (CWE bazında ve vuln_class bazında) yazar.
+7. Hiçbir adımda harici paket import edilmemiş (`import` satırlarını tara ve kullanıcıya listele).
+
+---
+
+## 👤 BÖLÜM A: KİŞİ A'NIN GÖREVLERİ (LLM, RAG ENTEGRASYONU, ORKESTRASYON VE SALDIRGAN/YARGIÇ)
+
+> **AI Asistana Not:** "Ben Kişi A'yım" denirse **A-1, A-2, A-3, A-4** fazlarını sırasıyla uygula. *(A-5 yoktur.)*
+
+### Faz A-1: `llm.py` — Ollama JSON Chat ve Yerel Embedding İstemcisi
+1. **Görev:** `urllib.request` ile Ollama API'ye bağlanan iki fonksiyon yaz (Kural 6'daki proxy bypass'ı kullan):
+   - `get_embedding(text: str, cfg: dict) -> list[float]` (**önce bunu yaz**): `cfg["embed_model"]` ile Ollama embedding uç noktasına bağlanır. Önce `/api/embed` (yanıt: `embeddings[0]`) dener; olmazsa `/api/embeddings` (yanıt: `embedding`) dener. Servis yoksa, model yoksa veya hata olursa **boş liste** döner (exception fırlatmaz). Zaman aşımı 20 sn.
+   - `chat_json(system: str, user: str, schema: dict, cfg: dict) -> dict`: `cfg["ollama_options"]` (num_ctx: 8192 dahil) ile `/api/chat` POST isteği atar, `format` alanına `schema` verir, `stream: false`, `keep_alive` cfg'den. Bozuk JSON gelirse 1 kez retry yapar; ikinci hata durumunda `{"error": "..."}` döner.
+2. **Doğrulama (`__main__`):** `python llm.py` → (a) örnek bir metnin embedding boyutunu ve ilk 5 değerini, (b) basit bir şema ile chat_json yanıtını yazdırır. Ollama kapalıysa her iki test de anlamlı bir mesajla çökmeden biter.
+
+### Faz A-2: `scanner.py` — RAG Bilgi Bankası Destekli Saldırgan Ajan
 1. **Görev:** `scan_chunk(chunk: dict, vuln_group: dict, index: object, cfg: dict) -> list[dict]` fonksiyonunu yaz.
 2. **Kritik Detaylar:**
-   * **Prefix Caching (KV-Cache) Prompt Dizilimi:** `USER` mesajının **en başına** sabit olan bilgileri (`chunk["file"]`, `chunk["lang"]`, `chunk["context"]`, `chunk["hints"]` ve `chunk["text"]`) yerleştir. Değişen görev bilgisini (`vuln_group["name"]`, ilgili checklist ve izin verilen CWE listesi) **en sona** ekle. Böylece aynı chunk için 2. ve 3. grup sorulduğunda Ollama kodu tekrar hesaplamaz!
-   * **Önce Düşün (`reasoning`) JSON Şeması:** `llm.chat_json`'a gönderilen şemada `"reasoning"` alanı `"tool_request"` ve `"findings"` alanlarından **önce** gelmelidir.
-   * **Agentic Araç Döngüsü (`max_tool_steps`):** Eğer `cfg["use_tools"] == True` ise ve model yanıtında `tool_request` dolu döndüyse (`name` ve `arg`), `tools.run_tool(name, arg, index)` fonksiyonunu çağır (eğer `tools.py` henüz yoksa mock yanıt dön). Dönen sonucu prompt'a `=== TOOL RESULT ===` olarak ekleyip LLM'i tekrar çağır (en fazla `cfg["max_tool_steps"]` kez). Tüm araç çağrılarını `tool_trace` listesine kaydet.
-   * **Deterministik Satır Numarası Düzeltmesi (Evidence Matching):** Modelin ürettiği her bulgu için `finding["evidence"]` satırını `chunk["text"]` içindeki satırlarda (`strip()` ederek) ara. Eşleşen satırın başındaki gerçek satır numarasını (`123: kod`) çekip `line_start` ve `line_end` değerlerini otomatik düzelt!
-3. **Doğrulama (`__main__`):** Sahte bir `Chunk` (içinde `strcpy(buf, input)` olan 10 satırlık C kodu) ile `scan_chunk` fonksiyonunu çalıştır ve `Finding` nesnesinin doğru satır numarasıyla döndüğünü `python scanner.py` ile doğrula.
+   - **RAG Entegrasyonu:** Taramadan önce `rag_engine.retrieve_similar(chunk["text"], top_k=cfg["rag_top_k"])` çağır. Dönen örnekleri prompt'un `{RAG_EXAMPLES}` alanına enjekte et. `retrieve_similar` boş dönerse örneksiz devam et.
+   - **Prefix Caching & Reason Schema:** Sabit kod/bağlam en üstte, sınıf checklist en altta. JSON şemasında `"reasoning"` alanı en başta. Satır numaralarını deterministik olarak `evidence` metniyle eşleyip düzelt.
+3. **Doğrulama (`__main__`):** Sahte zafiyetli bir C chunk'ı ile `python scanner.py` çalıştır; RAG örneklerinin prompt'a girdiğini ve doğru zafiyetin bulunduğunu göster.
 
-### Faz A-3: `verifier.py` — Yargıç (Eleştirmen) Ajan ve Geri Besleme Döngüsü
+### Faz A-3: `verifier.py` — Yargıç Ajan ve Geri Besleme Döngüsü
 1. **Görev:** `verify(finding: dict, chunk: dict, index: object, cfg: dict) -> dict` fonksiyonunu yaz.
-2. **Kritik Detaylar:**
-   * **Deterministik Ön Kontrol:** İlk olarak `finding["evidence"]` metninin (boşluklar temizlenmiş halde) gerçekten `chunk["text"]` içinde geçip geçmediğini kontrol et. Eğer model kodda olmayan hayali bir satır uydurduysa LLM'e bile sormadan `finding["confidence"] *= 0.3`, `finding["verified"] = "rejected"` yap ve dön.
-   * **Yargıç LLM Çağrısı:** Kuşkucu güvenlik mühendisi personasıyla (`prompts/verifier.txt` veya dahili şablon) bulguyu sorgula. Şema: `{"reasoning": str, "verdict": "confirmed"|"uncertain"|"rejected", "confidence": float, "corrected_line_start": int, "corrected_line_end": int, "missing_function": str|None, "reason": str}`.
-   * **Agentic Geri Besleme (Feedback Loop):** Eğer Yargıç `"verdict": "uncertain"` dönerse VE `"missing_function"` alanı doluysa (ve `index` mevcutsa), `tools.run_tool("get_function", {"name": missing_function}, index)` ile o yardımcı fonksiyonun kodunu çek, bağlama ekle ve Yargıç'a **1 kez daha** sor! Bu etkileşimi `finding["tool_trace"]` içine ekle.
-   * **Güven Kalibrasyonu (Asla Silme!):**
-     * `"confirmed"` ise: `finding["confidence"] = max(finding["confidence"], 0.85)`
-     * `"uncertain"` ise: `finding["confidence"]` olduğu gibi kalır.
-     * `"rejected"` ise: `finding["confidence"] = round(finding["confidence"] * 0.4, 3)` (Bulgu listeden SİLİNMEZ!).
-3. **Doğrulama (`__main__`):** Bir gerçek bulgu ve bir yanlış alarm (sanitize edilmiş girdi) içeren 2 test bulgusunu `verify()` fonksiyonuna sokup güven puanlarının doğru değiştiğini `python verifier.py` ile doğrula.
+2. **Kritik Detaylar:** Evidence deterministik ön kontrolü, kuşkucu güvenlik mühendisi promptu, 'uncertain' durumunda `missing_function` yakalanırsa araçla ek tur (`tool_trace`), bulguyu asla silmeme (rejected bulgunun güvenini 0.4 ile çarpma).
 
 ### Faz A-4: `pipeline.py` — Otomatik Hız Kalibrasyonu ve Breadth-First Orkestratör
-1. **Görev:** `run(target_path: str, cfg: dict) -> dict` fonksiyonunu yaz.
-2. **Kritik Detaylar:**
-   * Kişi B'nin modüllerini (`index.build_index`, `chunker.chunk_path`, `merge.merge_and_rank`, `report.write_report`) import et. Eğer Kişi B henüz bitirmediyse `try/except ImportError` ile basit bir yedek (fallback) parçalayıcı kullan ki pipeline her zaman çalışsın.
-   * **Otomatik Mod Seçimi (1. Dakika Kalibrasyonu):** İlk 2 LLM çağrısının ortalama süresini (`avg_sec`) ölç.
-     * `avg_sec < 4`: Derin Mod (3 grup + tam araç + yargıç)
-     * `4 <= avg_sec <= 12`: Dengeli Grup Modu (Varsayılan)
-     * `12 < avg_sec <= 25`: Öncelik Odaklı Hızlı Mod (Priority 0 ve 1 olanlar 3 grupla, Priority 2 olanlar tek birleşik prompt ile)
-     * `avg_sec > 25`: Acil Durum (`fast`) Modu (Tüm parçalar tek birleşik prompt ile taranır).
-   * **Breadth-First (Genişlik Öncelikli) Tarama Sırası:** Chunk'ları `priority` (0, 1, 2) sırasına diz. Bir chunk'ta tüm grupları bitirmek yerine; **önce tüm Chunk'ları Grup 1 (`mem_int`) ile tara**, sonra tüm Chunk'ları Grup 2 (`inj_path`) ile, sonra Grup 3 ile tara. Her adımda `total_budget_sec` (1800 sn) kontrolü yap. Süre dolarsa taramayı kibarca durdur ve o ana kadar bulunanları raporla!
-   * **Top-K Yargıç Filtresi:** Her chunk taramasından sonra sadece `confidence >= cfg["verify_min_confidence"]` olan en yüksek puanlı `verify_top_k_per_chunk` (3) bulguyu `verifier.verify()` fonksiyonuna gönder.
-   * Tüm ajan kararlarını ve araç çağrılarını `output/agent_trace.jsonl` dosyasına, tarama kapsamını ise `coverage` sözlüğüne kaydet.
-3. **Doğrulama (`__main__`):** `python pipeline.py <ornek_dosya>` çalıştırıldığında tüm akışın uçtan uca hatasız tamamlandığını doğrula.
+1. **Görev:** `run(target_path: str, cfg: dict) -> dict` fonksiyonunu yaz. İlk 2 çağrıda süre ölçerek otomatik mod seçimi (Derin, Grup, Hızlı), Breadth-First tarama sırası (`mem_int` → `inj_path` → `logic_crypto_race`), zaman bütçesi kontrolü (1800 sn) ve `agent_trace.jsonl` kaydı.
 
 ---
 
-## 👤 BÖLÜM B: KİŞİ B'NİN GÖREVLERİ (OKUYUCU, İNDEKS, İPUÇLARI, ARAÇLAR VE RAPOR)
+## 👤 BÖLÜM B: KİŞİ B'NİN GÖREVLERİ (RAG ENGINE, İNDEKSLEME, OKUYUCU VE RAPOR)
 
-> **AI Asistana Not:** Kullanıcı **"Ben Kişi B'yim"** dediyse sadece aşağıdaki **B-1, B-2, B-3, B-4 ve B-5** adımlarını sırasıyla uygula. Kişi A veya C'nin dosyalarına dokunma!
+> **AI Asistana Not:** "Ben Kişi B'yim" denirse **B-1, B-2, B-3** fazlarını sırasıyla uygula. *(B-4, B-5 yoktur.)* **B-1 hocaya gösterilecek RAG demosudur.**
 
-### Faz B-1: `hints.py` — Source ve Sink Kalıp Yakalayıcı
-1. **Görev:** `find_hints(chunk_text: str, lang: str) -> list[dict]` ve `calculate_priority(hints: list[dict]) -> int` fonksiyonlarını yaz.
-2. **Kritik Detaylar:**
-   * C/C++, Python, Java, PHP ve JS dilleri için hem **Source** (kullanıcı girdisi: `argv`, `getenv`, `gets`, `fgets`, `scanf`, `recv`, `fread`, `input`, `request.args`, `$_GET`, `$_POST`, `req.body`, `req.query`, `ServletRequest.getParameter`) hem de **Sink** (tehlikeli işlem: `strcpy`, `strcat`, `sprintf`, `memcpy`, `malloc`, `free`, `system`, `popen`, `eval`, `exec`, `pickle.loads`, `yaml.load`, `shell=True`, `innerHTML`, `unserialize`, SQL string birleştirme, hardcoded `password/secret/api_key`) regex kalıplarını tanımla.
-   * `chunk_text` içindeki her satır zaten `"123: kod..."` formatındadır. Satır başındaki numarayı parse et ve eşleşen kalıplar için `{"line": 123, "type": "source"|"sink"|"danger", "pattern": "strcpy", "note": "Unbounded memory copy"}` üret.
-   * **Öncelik Hesabı:** Parçada hem `source` hem `sink` varsa `priority = 0` (En Yüksek), sadece biri veya `danger` varsa `priority = 1`, hiç ipucu yoksa `priority = 2` döndür.
-3. **Doğrulama (`__main__`):** İçinde `fgets` ve `strcpy` geçen örnek bir metinle `python hints.py` çalıştırıp Priority 0 döndüğünü doğrula.
+### Faz B-1: `rag_engine.py` — Yerel RAG Bilgi Bankası, İndeksleme ve Değerlendirme Motoru (ACİL)
+1. **Görev:** `build_rag_index(corpus_path, index_path) -> None` ve `retrieve_similar(query_text, top_k=2) -> list[dict]` fonksiyonlarını yaz (Bölüm 2.2 ve 2.3'e uygun).
+2. **Kritik Detaylar (Stdlib Only):**
+   - `rag_corpus.jsonl` satır satır okunur. `rag_split.json` varsa **sadece `train` id'leri indekslenir**; eval örnekleri indekse GİRMEZ. `rag_split.json` yoksa tüm corpus indekslenir ve uyarı basılır.
+   - Tokenizer: küçük harfe çevir; `re` ile identifier/kelime bölme (`strcpy`, `buf`, `memcpy` gibi C çağrıları tek token kalmalı); camelCase ve snake_case parçalama opsiyonel ek token olarak.
+   - Skorlama: **BM25** (k1=1.5, b=0.75) tüm alanlar üzerinde (`vulnerable_code`, `rule_summary`, `cwe`, `vuln_class`; `rule_summary` ve `cwe` hafif ağırlıklı). Embedding varsa her dokümanın `vulnerable_code + rule_summary` metni için `get_embedding` çağrılıp indekse yazılır; sorguda kosinüs benzerliği ile `rag_hybrid_alpha` oranında hibrit skor hesaplanır. Embedding yoksa saf BM25.
+   - İndeks `data/rag_index.json`'a serialize edilir (Bölüm 2.3 yapısı).
+   - Harici veritabanı/paket kullanma.
+3. **Canlı Demo CLI (`__main__`, `argparse` ile):**
+   - `--train` : corpus'u okur, indeksler; doküman sayısı, süre, embedding var/yok bilgisini yazar. `--all` ile birlikte kullanılırsa train+eval hepsini indeksler (final tarama için).
+   - `--stats` : toplam örnek, **sınıf bazında**, **CWE bazında**, **dil bazında** dağılım ve train/eval sayısı. Renkli terminal tablosu (Kural 7).
+   - `--show-train N` : indekse giren ilk N örneğin `id`, `cwe`, `vuln_class`, `rule_summary` alanlarını listeler (varsayılan N=10).
+   - `--query "metin"` : en yakın `top_k` örneği tablo olarak gösterir: sıra, skor, CWE, vuln_class, kural özeti, `secure_code` önerisi.
+   - `--eval` : eval örneklerinin `vulnerable_code`'unu sorgu olarak kullanır, top-1 ve top-3'te aynı `cwe` ve aynı `vuln_class`'ın çıkma oranını (hit@1, hit@3) hem sayı hem yüzde olarak yazdırır; kaçırılan örnekleri listeler.
+4. **Doğrulama:** Sırayla `python rag_engine.py --train`, `--stats`, `--show-train 5`, `--query "strcpy"`, `--query "buffer overflow"`, `--eval` komutlarını çalıştır ve çıktıları göster.
 
-### Faz B-2: `index.py` ve `tools.py` — Statik Kod İndeksi ve Agentic Araçlar
-1. **Görev:** `index.py` içinde `CodeIndex` sınıfını ve `build_index(path: str) -> CodeIndex` fonksiyonunu; `tools.py` içinde ise `run_tool(name: str, args: dict, index: CodeIndex) -> str` fonksiyonunu yaz.
-2. **Kritik Detaylar (`index.py`):**
-   * Verilen dosya veya klasördeki tüm kaynak dosyaları tarayarak şunları belleğe kaydet:
-     * `functions`: `{func_name: {"file": str, "line_start": int, "line_end": int, "signature": str, "body_numbered": str, "calls": list[str]}}`
-     * `macros_and_structs`: C/C++ `#define` sabitleri, `struct` ve `typedef` tanımları.
-   * `CodeIndex` şu metotları sunmalıdır:
-     * `get_function(name: str) -> str`: Fonksiyonun satır numaralı gövdesini döndürür (bulunamazsa `"Function not found"`).
-     * `find_callers(name: str) -> list[str]`: Bu fonksiyonu çağıran fonksiyonların adını, dosyasını ve satırını döndürür.
-     * `grep(pattern: str, max_results: int = 20) -> list[str]`: Tüm kod tabanında regex araması yapıp `"dosya:satır: kod"` listesi döndürür.
-     * `build_chunk_context(func_name: str, chunk_raw_text: str) -> str`: Bu fonksiyonda geçen `#define` makrolarını, `struct` tanımlarını, fonksiyonun çağırdığı diğer fonksiyonların imzalarını (`signature`) ve bu fonksiyonu çağıranları birleştirip kısa bir özet metin olarak döndürür.
-3. **Kritik Detaylar (`tools.py`):**
-   * Saldırgan veya Yargıç ajanın istediği `get_function`, `find_callers` ve `grep` çağrılarını `index` üzerinden güvenli şekilde çalıştırıp sonucu string olarak döndürür.
-4. **Doğrulama (`__main__`):** `python index.py <dosya_veya_klasor>` ve `python tools.py` çalıştırıldığında fonksiyonların, makroların ve çağıranların doğru listelendiğini doğrula.
+### Faz B-2: `hints.py`, `index.py` ve `tools.py` — İpuçları, Statik İndeks ve Agentic Araçlar
+1. **Görev:** Source/Sink ipucu yakalayıcı (`hints.py`), `#define`, `struct` ve call graph çıkaran statik `index.py` ve araç çalıştıran `tools.py` modüllerini yaz.
 
-### Faz B-3: `chunker.py` — String-Korumalı Yorum Boşaltma ve Fonksiyon Bölücü
-1. **Görev:** `chunk_path(path: str, cfg: dict, index: object = None) -> list[dict]` fonksiyonunu yaz.
-2. **Kritik Detaylar:**
-   * **Asla Satır Kaydırma!** Yorumları (`//...`, `/*...*/`, `#...`) silmek yerine, yorum karakterlerini boşlukla değiştir (satır sonu `\n` karakterlerini koru).
-   * **String Koruması:** Çift tırnak `"..."` veya tek tırnak `'...'` içindeki `//` veya `/*` ifadelerini (örneğin `"http://example.com"`) **kesinlikle yorum sanıp silme!** Bunun için karakter/durum tabanlı (state-machine) veya string+yorum birleşik regex tokenizer kullan.
-   * **Satır Numaralama:** Her satırın başına gerçek 1-tabanlı satır numarasını `"123: "` biçiminde ekle.
-   * **Fonksiyon Bazlı ve Örtüşmeli (Overlap) Bölme:** Kodu fonksiyon sınırlarından böl. Eğer bir fonksiyon `cfg["chunk_max_lines"]` (110) satırdan uzunsa, `cfg["chunk_overlap_lines"]` (20) satır örtüşecek şekilde `part_1`, `part_2` olarak böl.
-   * Her Chunk için `hints.find_hints()` ile ipuçlarını ve önceliği hesapla; `index` verilmişse `index.build_chunk_context()` ile `context` alanını doldur. Son olarak listeyi `priority` (0 -> 1 -> 2) sırasına göre sıralayarak döndür.
-3. **Doğrulama (`__main__`):** İçinde `"http://test.com"` string'i, çok satırlı `/* ... */` yorumu ve 250 satırlık fonksiyon bulunan bir dosyada `python chunker.py` çalıştırarak satır numaralarının 1 satır bile kaymadığını doğrula.
-
-### Faz B-4: `merge.py` — CWE Ailesi Bazlı Tekilleştirme ve Sıralama
-1. **Görev:** `merge_and_rank(findings: list[dict]) -> list[dict]` fonksiyonunu yaz.
-2. **Kritik Detaylar:**
-   * Aynı `file` içinde, satır aralıkları kesişen veya birbirine `±3` satır yakın olan VE aynı `vuln_class` (veya aynı CWE) değerine sahip bulguları tek bir bulguda birleştir.
-   * Birleştirirken en yüksek `confidence` puanını, en yüksek `severity` değerini ve en detaylı `description`/`reasoning` metnini koru. Biri `"confirmed"` ise birleşen bulguyu `"confirmed"` yap.
-   * Sonuç listesini önce `verified == "confirmed"` olmasına, sonra `confidence` puanına (büyükten küçüğe), sonra `severity` (`critical` > `high` > `medium` > `low`) derecesine göre sırala.
-3. **Doğrulama (`__main__`):** Birbiriyle örtüşen 4 sahte bulguyu `python merge.py` ile birleştirip 1 tekil bulguya düştüğünü doğrula.
-
-### Faz B-5: `report.py` — Top-10 Vitrinli Rapor ve Kapsam Üretici
-1. **Görev:** `write_report(findings: list[dict], coverage: dict, traces: list[dict], out_dir: str) -> None` fonksiyonunu yaz.
-2. **Kritik Detaylar:**
-   * `out_dir` klasörünü oluştur ve şu 4 dosyayı yaz:
-     1. `rapor.json`: Tüm tekilleştirilmiş bulguların makine okunur tam JSON çıktısı.
-     2. `coverage.json`: Taranan parça sayısı, kullanılan mod, geçen süre ve parça bazlı kapsam günlüğü.
-     3. `agent_trace.jsonl`: Agentic araç çağrıları ve Yargıç-Saldırgan geri besleme kayıtları.
-     4. `rapor.md`: İnsan (ve Jüri/Hoca) okunur Markdown raporu. **Çok Önemli:** Hiçbir bulgu silinmediği için `rapor.md` dosyasının en başında **"🔥 En Olası 10 Kritik Bulgu (Top-10 Özet Tablosu)"** ve bu ilk 10 bulgunun detaylı kartları (Dosya, Satır, CWE, Güven, Kanıt, Açıklama, Düzeltme Önerisi, Araç İzi) yer almalıdır. Güven puanı `< 0.40` veya `rejected` olan bulgular raporun en altındaki **"Düşük Güvenli / İkincil Bulgular"** tablosunda toplanmalıdır.
-3. **Doğrulama (`__main__`):** Örnek bulgularla `python report.py` çalıştırıp `output/rapor.md` ve `output/rapor.json` dosyalarının eksiksiz oluştuğunu doğrula.
+### Faz B-3: `chunker.py` ve `merge.py` / `report.py` — String Korumalı Parçalayıcı ve Raporlama
+1. **Görev:** Yorumları stringler (`"http://..."`) içinde bozmadan boşaltan, satır numaralarını koruyan `chunker.py`; bulguları tekilleştiren `merge.py` ve en üstte **Top-10 Özet Tablosu** bulunduran `rapor.md` üreten `report.py` modüllerini yaz.
 
 ---
 
-## 👤 BÖLÜM C: KİŞİ C'NİN GÖREVLERİ (PROMPTLAR, CLI, BENCHMARK, VERİ VE PAKETLEME)
+## 👤 BÖLÜM C: KİŞİ C'NİN GÖREVLERİ (VERİ DÖNÜŞTÜRÜCÜ, BAŞLANGIÇ KORPUSU, CLI VE BENCHMARK)
 
-> **AI Asistana Not:** Kullanıcı **"Ben Kişi C'yim"** dediyse sadece aşağıdaki **C-1, C-2, C-3 ve C-4** adımlarını sırasıyla uygula. Kişi A veya B'nin dosyalarına dokunma!
+> **AI Asistana Not:** "Ben Kişi C'yim" denirse **C-1, C-2, C-3** fazlarını sırasıyla uygula. *(C-4 yoktur.)* **C-1 hocaya gösterilecek eğitim setidir.**
 
-### Faz C-1: `prompts/` ve `cwe_enum.json` — Grup Promptları ve Kapalı CWE Şablonları
-1. **Görev:** `prompts/` klasörü altında Saldırgan ve Yargıç ajanların kullanacağı optimize edilmiş İngilizce prompt şablonlarını ve kapalı CWE listesini oluştur:
-   * `prompts/cwe_enum.json`: Bölüm 2.3'teki kapalı CWE eşlemeleri ve her grup için izin verilen CWE listesi.
-   * `prompts/group_mem_int.txt`: `memory` + `integer` grubu için kontrol listesi (Buffer overflow, off-by-one, use-after-free, double free, format string, integer overflow/underflow in allocation size, signed/unsigned mismatch).
-   * `prompts/group_inj_path.txt`: `injection` + `path_file` grubu için kontrol listesi (SQLi, Command injection, Code eval, Deserialization, XSS, Path traversal `../`, symlink following, arbitrary file write).
-   * `prompts/group_logic_crypto_race.txt`: `auth_logic` + `crypto_secret` + `race` grubu için kontrol listesi (Missing auth check, broken access control / IDOR, logic bypass, hardcoded secrets/keys, weak hashes MD5/SHA1, TOCTOU, unlocked shared state).
-   * `prompts/fast_omni.txt`: Acil durum (`--fast`) modu için tüm kritik sınıfları tek geçişte tarayan kompakt kontrol listesi.
-   * `prompts/verifier.txt`: Kuşkucu güvenlik mühendisi Yargıç prompt şablonu.
-2. **Doğrulama:** Tüm prompt dosyalarının varlığını ve JSON dosyasının geçerliliğini Python ile kontrol et.
+### Faz C-1: `data/seed_rag_corpus.json` ve `data_prep.py` — Başlangıç RAG Eğitim Seti (ACİL)
+1. **Görev:**
+   - `data/seed_rag_corpus.json`: Bölüm 2.1 formatında bir JSON dizisi. **Toplam en az 42 örnek; 7 sınıfın (`memory`, `integer`, `injection`, `path_file`, `auth_logic`, `crypto_secret`, `race`) her birinden en az 6 örnek.** Ağırlık C/C++ olsun (bu projenin hedef dili); bazı sınıflarda (injection, auth_logic, crypto_secret, path_file) birkaç Python/Java/PHP örneği de olabilir (`lang` alanı doldurulur). Her örnekte açıklı kod, yamalı güvenli kod, doğru CWE ve kısa/net `rule_summary` olmalı. Aynı CWE'den farklı varyasyonlar (örn. `strcpy`, `sprintf`, `gets`, `memcpy` boyut hatası) tercih edilir. Örnekler kısa (1-15 satır) ve kendi kendine yeterli olsun. Kural 8'e uy.
+   - `data_prep.py`: `convert_raw_to_corpus(raw_dir: str, output_path: str) -> None` fonksiyonunu yaz.
+     - `raw_dir` altındaki ham veriyi (Juliet `.c` dosyaları, CVEfixes `.csv`/`.sqlite`, vb. — stdlib `csv`, `sqlite3`, `pathlib` ile) Bölüm 2.1 formatına çevirir. `raw_dir` yoksa veya boşsa **hata vermez**, sadece "ham veri yok, sadece seed kullanılacak" der.
+     - Seed dosyasını `cfg["seed_corpus_path"]`'ten okuyup birleştirir. `id` çakışmasında seed örneği kazanır.
+     - Şemayı doğrular (zorunlu alanlar, geçerli `vuln_class`, benzersiz `id`); geçersiz satırları atlar ve sayıp raporlar.
+     - Sonucu `output_path`'e JSONL olarak yazar.
+     - **Train/Eval ayrımı:** Her `vuln_class` için örnekleri `id`'ye göre sıralayıp sabit seed (42) ile karıştırır; her sınıftan yaklaşık %80'ini `train`, %20'sini `eval` yapar (sınıfta en az 5 örnek varsa en az 1 eval garantili). Sonucu `data/rag_split.json`'a yazar (Bölüm 2.3 formatı).
+2. **Doğrulama (`__main__`):** `python data_prep.py` → `data/rag_corpus.jsonl` ve `data/rag_split.json` üretir; toplam satır, sınıf başına dağılım, atlanan geçersiz satır sayısı ve train/eval sayısını yazar. Kabul kriteri: Bölüm 3, madde 1.
 
-### Faz C-2: `main.py` — Offline Kilitli CLI ve Canlı İlerleme Ekranı
-1. **Görev:** Komut satırı giriş noktası olan `main.py` dosyasını yaz.
-2. **Kritik Detaylar:**
-   * **Offline Ortam Kilidi:** Dosyanın en üstünde (diğer importlardan bile önce) şu ortam değişkenlerini zorunlu olarak ayarla:
-     ```python
-     import os
-     os.environ["HF_HUB_OFFLINE"] = "1"
-     os.environ["TRANSFORMERS_OFFLINE"] = "1"
-     os.environ["OLLAMA_NOPRUNE"] = "1"
-     ```
-   * `argparse` ile şu argümanları destekle: `target` (dosya veya klasör yolu), `--config` (varsayılan `config.json`), `--out` (çıktı klasörü), `--fast` (`scan_mode = "fast"` yapar), `--no-tools` (`use_tools = False`), `--no-verify` (`verify = False`), `--model` (config'deki modeli ezer).
-   * Başlangıçta hedef yolun varlığını ve Ollama servisinin (`http://127.0.0.1:11434/api/tags`) ayakta olup olmadığını kontrol et.
-   * `pipeline.run(target, cfg)` fonksiyonunu çağır. Çalışma bittiğinde ekrana taranan parça sayısını, geçen süreyi, bulunan toplam zafiyet sayısını ve **En Yüksek Güvenli İlk 5 Bulgunun** özet tablosunu (Dosya, Satır, CWE, Önem, Güven) şık bir terminal çıktısıyla bas.
-3. **Doğrulama:** `python main.py --help` ve örnek bir dosya üzerinde `python main.py tests_own/sample.c --fast` komutunu çalıştırarak doğrula.
+### Faz C-2: `prompts/` klasörü ve Kapalı CWE Enum Listesi
+1. **Görev:** `prompts/cwe_enum.json`, `prompts/group_mem_int.txt`, `prompts/group_inj_path.txt`, `prompts/group_logic_crypto_race.txt`, `prompts/fast_omni.txt` ve `prompts/verifier.txt` dosyalarını oluştur. `{RAG_EXAMPLES}` yer tutucusunu grup prompt'larına ekle. `cwe_enum.json` içindeki CWE'ler corpus'ta kullanılan CWE'leri kapsamalıdır.
 
-### Faz C-3: `tests_own/` ve `benchmark.py` — Sıfır Gün Test Senaryoları ve Ablation Ölçümü
-1. **Görev:** Sistemin sıfır gün (zero-day) yakalama başarısını ve yanlış alarm (Precision) oranını ölçen `benchmark.py` betiğini ve `tests_own/` altındaki başlangıç test setini oluştur.
-2. **Kritik Detaylar (`tests_own/`):**
-   * `tests_own/ground_truth.json` dosyası oluştur: Her test dosyası için beklenen `file`, `line_start`, `line_end`, `cwe`, `vuln_class` ve `is_vulnerable` (`true` veya negatif örnekler için `false`) bilgilerini tutar.
-   * En az 6 adet gerçekçi test dosyası üret:
-     1. `vuln_cross_func.c`: Girdinin bir fonksiyondan alınıp yardımcı fonksiyonda `memcpy` boyut taşmasına (Integer Overflow -> Buffer Overflow) yol açtığı çok fonksiyonlu açık (Araç çağırmayı test eder!).
-     2. `vuln_auth_logic.py`: Yetki kontrolünde mantıksal atlama (Business logic / Auth bypass) içeren Python kodu.
-     3. `vuln_cmd_path.php`: Girdinin kısmen temizlenip yine de komut/dosya enjeksiyonuna yol açtığı PHP kodu.
-     4. `safe_sanitized.c`: İçinde `strcpy` ve `malloc` geçen ama sınır kontrolleri (`if (len >= sizeof(buf)) return -1;`) tam yapılmış **Negatif (Güvenli) Örnek** (Yargıç ajanın yanlış alarmı düşürmesini test eder!).
-     5. `safe_parameterized.py`: Parametreli SQL sorgusu kullanan **Negatif (Güvenli) Örnek**.
-     6. `edge_tricky_comments.c`: İçinde `"http://..."` stringleri ve karmaşık `/* ... */` yorumları barındıran satır kayması testi.
-3. **Kritik Detaylar (`benchmark.py`):**
-   * `ground_truth.json` içindeki dosyaları tarar. Eşleşme kuralı: Aynı dosya + satır aralığı kesişimi (`±5` satır tolerans) + aynı `vuln_class` (veya CWE).
-   * `True Positive (TP)`, `False Positive (FP)`, `False Negative (FN)`, `Recall`, `Precision`, `F1 Score` ve `Ortalama Süre` hesaplar.
-   * `--ablation` bayrağı verildiğinde sistemi 4 farklı konfigürasyonda (1: Fast Tek Prompt, 2: Grup Bazlı Araçsız/Yargıçsız, 3: Grup + Yargıç, 4: Tam Agentic Mod [Grup + Araçlar + Yargıç]) çalıştırıp sunum için **Ablation Karşılaştırma Tablosu** (`results/ablation_report.md`) üretir.
-4. **Doğrulama:** `python benchmark.py` komutunu çalıştırıp metriklerin hesaplandığını doğrula.
-
-### Faz C-4: `setup/` ve `README.md` — Offline Kurulum Paketi ve Dokümantasyon
-1. **Görev:** İnternetsiz ortamda tek komutla doğrulama yapan `setup/check_offline_env.py` betiğini ve kapsamlı `README.md` dosyasını oluştur.
-2. **Kritik Detaylar (`setup/check_offline_env.py`):**
-   * Python sürümünü (`>=3.10`), proje kodunda `127.0.0.1:11434` dışında hiçbir `http://` veya `https://` ağ çağrısı olmadığını (statik tarama ile), Ollama servisinin çalıştığını ve `qwen2.5-coder:7b` modelinin yerel olarak yüklü olduğunu denetleyip `"✅ SİSTEM %100 OFFLINE ÇALIŞMAYA HAZIR"` raporu veren bir denetim betiği yaz.
-3. **Doğrulama:** `python setup/check_offline_env.py` komutunu çalıştırarak tüm kontrollerin yeşil geçtiğini doğrula.
+### Faz C-3: `main.py`, `benchmark.py` ve `setup/` — Offline CLI ve Test Altyapısı
+1. **Görev:** Ortam değişkeni kilitli (`HF_HUB_OFFLINE=1`), canlı ilerleme çubuklu CLI `main.py`; Recall, Precision, F1 ve Ablation tablosu (RAG açık/kapalı karşılaştırması dahil) üreten `benchmark.py` ve çevrimdışı doğrulama betiği `setup/check_offline_env.py` dosyalarını yaz.
