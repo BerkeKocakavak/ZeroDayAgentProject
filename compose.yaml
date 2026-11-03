@@ -1,0 +1,19 @@
+services:
+  cve-rag-benchmark:
+    build: .
+    image: agenturaz-cve-rag-benchmark:local
+    network_mode: none
+    environment:
+      RAG_DISABLE_EMBEDDINGS: "1"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - ./data:/workspace/data:rw
+      - ./data/raw:/workspace/data/raw:ro
+    working_dir: /workspace
+    command: ["python", "setup/cve_benchmark.py"]

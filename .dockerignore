@@ -1,0 +1,7 @@
+.git/
+__pycache__/
+verisetleri/
+data/raw/
+data/rag_corpus.jsonl
+data/rag_split.json
+data/rag_index.json

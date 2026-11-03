@@ -1,7 +1,6 @@
 {
-  "model": "qwen2.5-coder:3b",
+  "model": "qwen2.5-coder:7b",
   "embed_model": "nomic-embed-text",
-  "seed_corpus_path": "data/seed_rag_corpus.json",
   "ollama_url": "http://127.0.0.1:11434",
   "ollama_options": {
     "num_ctx": 8192,
@@ -28,5 +27,12 @@
   "per_call_timeout_sec": 90,
   "total_budget_sec": 1800,
   "max_findings_per_call": 4,
-  "output_dir": "./output"
+  "output_dir": "./output",
+  "seed_corpus_path": "./data/seed_rag_corpus.json",
+  "raw_data_dir": "./data/raw",
+  "rag_corpus_path": "./data/rag_corpus.jsonl",
+  "rag_split_path": "./data/rag_split.json",
+  "rag_index_path": "./data/rag_index.json",
+  "rag_top_k": 2,
+  "rag_hybrid_alpha": 0.5
 }
