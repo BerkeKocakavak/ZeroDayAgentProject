@@ -48,7 +48,7 @@ Yeni `Finding` nesnesi oluşturulurken `exploit_hint`, `tool_trace`, `verified` 
 
 ## 2.3. Kapalı CWE Listesi
 
-* `memory`: `["CWE-119", "CWE-120", "CWE-125", "CWE-787", "CWE-416", "CWE-415", "CWE-476", "CWE-134"]`
+* `memory`: `["CWE-119", "CWE-120", "CWE-125", "CWE-787", "CWE-416", "CWE-415", "CWE-476", "CWE-134","CWE-789"]`
 * `injection`: `["CWE-89", "CWE-78", "CWE-77", "CWE-94", "CWE-79", "CWE-502"]`
 * `auth_logic`: `["CWE-287", "CWE-862", "CWE-863", "CWE-306", "CWE-639", "CWE-840"]`
 * `crypto_secret`: `["CWE-798", "CWE-327", "CWE-328", "CWE-330", "CWE-295"]`

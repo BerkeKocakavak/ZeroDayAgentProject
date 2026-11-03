@@ -1,0 +1,5 @@
+/verisetleri/
+/data/raw/
+/data/rag_index.json
+/__pycache__/
+*.py[cod]
