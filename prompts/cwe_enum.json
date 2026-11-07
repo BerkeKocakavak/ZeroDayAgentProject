@@ -1,0 +1,267 @@
+{
+  "classes": {
+    "memory": [
+      "CWE-119",
+      "CWE-120",
+      "CWE-125",
+      "CWE-787",
+      "CWE-416",
+      "CWE-415",
+      "CWE-476",
+      "CWE-134",
+      "CWE-789"
+    ],
+    "integer": [
+      "CWE-190",
+      "CWE-191",
+      "CWE-681"
+    ],
+    "injection": [
+      "CWE-89",
+      "CWE-78",
+      "CWE-77",
+      "CWE-94",
+      "CWE-79",
+      "CWE-502"
+    ],
+    "path_file": [
+      "CWE-22",
+      "CWE-59",
+      "CWE-434",
+      "CWE-732"
+    ],
+    "auth_logic": [
+      "CWE-287",
+      "CWE-862",
+      "CWE-863",
+      "CWE-306",
+      "CWE-639",
+      "CWE-840"
+    ],
+    "crypto_secret": [
+      "CWE-798",
+      "CWE-327",
+      "CWE-328",
+      "CWE-330",
+      "CWE-295"
+    ],
+    "race": [
+      "CWE-362",
+      "CWE-367"
+    ]
+  },
+  "all_cwes": [
+    "CWE-22",
+    "CWE-59",
+    "CWE-77",
+    "CWE-78",
+    "CWE-79",
+    "CWE-89",
+    "CWE-94",
+    "CWE-119",
+    "CWE-120",
+    "CWE-125",
+    "CWE-134",
+    "CWE-190",
+    "CWE-191",
+    "CWE-287",
+    "CWE-295",
+    "CWE-306",
+    "CWE-327",
+    "CWE-328",
+    "CWE-330",
+    "CWE-362",
+    "CWE-367",
+    "CWE-415",
+    "CWE-416",
+    "CWE-434",
+    "CWE-476",
+    "CWE-502",
+    "CWE-639",
+    "CWE-681",
+    "CWE-732",
+    "CWE-787",
+    "CWE-789",
+    "CWE-798",
+    "CWE-840",
+    "CWE-862",
+    "CWE-863"
+  ],
+  "definitions": {
+    "CWE-119": {
+      "name": "Improper Restriction of Operations within the Bounds of a Memory Buffer",
+      "vuln_class": "memory",
+      "severity": "high"
+    },
+    "CWE-120": {
+      "name": "Buffer Copy without Checking Size of Input ('Classic Buffer Overflow')",
+      "vuln_class": "memory",
+      "severity": "high"
+    },
+    "CWE-125": {
+      "name": "Out-of-bounds Read",
+      "vuln_class": "memory",
+      "severity": "medium"
+    },
+    "CWE-787": {
+      "name": "Out-of-bounds Write",
+      "vuln_class": "memory",
+      "severity": "high"
+    },
+    "CWE-416": {
+      "name": "Use After Free",
+      "vuln_class": "memory",
+      "severity": "high"
+    },
+    "CWE-415": {
+      "name": "Double Free",
+      "vuln_class": "memory",
+      "severity": "high"
+    },
+    "CWE-476": {
+      "name": "NULL Pointer Dereference",
+      "vuln_class": "memory",
+      "severity": "medium"
+    },
+    "CWE-134": {
+      "name": "Use of Externally-Controlled Format String",
+      "vuln_class": "memory",
+      "severity": "high"
+    },
+    "CWE-789": {
+      "name": "Memory Allocation with Excessive Size Value",
+      "vuln_class": "memory",
+      "severity": "medium"
+    },
+    "CWE-190": {
+      "name": "Integer Overflow or Wraparound",
+      "vuln_class": "integer",
+      "severity": "medium"
+    },
+    "CWE-191": {
+      "name": "Integer Underflow (Wrap or Wraparound)",
+      "vuln_class": "integer",
+      "severity": "medium"
+    },
+    "CWE-681": {
+      "name": "Incorrect Conversion between Numeric Types",
+      "vuln_class": "integer",
+      "severity": "medium"
+    },
+    "CWE-89": {
+      "name": "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')",
+      "vuln_class": "injection",
+      "severity": "critical"
+    },
+    "CWE-78": {
+      "name": "Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
+      "vuln_class": "injection",
+      "severity": "critical"
+    },
+    "CWE-77": {
+      "name": "Improper Neutralization of Special Elements used in a Command ('Command Injection')",
+      "vuln_class": "injection",
+      "severity": "critical"
+    },
+    "CWE-94": {
+      "name": "Improper Control of Generation of Code ('Code Injection')",
+      "vuln_class": "injection",
+      "severity": "critical"
+    },
+    "CWE-79": {
+      "name": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+      "vuln_class": "injection",
+      "severity": "medium"
+    },
+    "CWE-502": {
+      "name": "Deserialization of Untrusted Data",
+      "vuln_class": "injection",
+      "severity": "high"
+    },
+    "CWE-22": {
+      "name": "Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')",
+      "vuln_class": "path_file",
+      "severity": "high"
+    },
+    "CWE-59": {
+      "name": "Improper Link Resolution Before File Access ('Link Following')",
+      "vuln_class": "path_file",
+      "severity": "medium"
+    },
+    "CWE-434": {
+      "name": "Unrestricted Upload of File with Dangerous Type",
+      "vuln_class": "path_file",
+      "severity": "high"
+    },
+    "CWE-732": {
+      "name": "Incorrect Permission Assignment for Critical Resource",
+      "vuln_class": "path_file",
+      "severity": "medium"
+    },
+    "CWE-287": {
+      "name": "Improper Authentication",
+      "vuln_class": "auth_logic",
+      "severity": "high"
+    },
+    "CWE-862": {
+      "name": "Missing Authorization",
+      "vuln_class": "auth_logic",
+      "severity": "high"
+    },
+    "CWE-863": {
+      "name": "Incorrect Authorization",
+      "vuln_class": "auth_logic",
+      "severity": "high"
+    },
+    "CWE-306": {
+      "name": "Missing Authentication for Critical Function",
+      "vuln_class": "auth_logic",
+      "severity": "high"
+    },
+    "CWE-639": {
+      "name": "Authorization Bypass Through User-Controlled Key",
+      "vuln_class": "auth_logic",
+      "severity": "high"
+    },
+    "CWE-840": {
+      "name": "Business Logic Errors",
+      "vuln_class": "auth_logic",
+      "severity": "medium"
+    },
+    "CWE-798": {
+      "name": "Use of Hard-coded Credentials",
+      "vuln_class": "crypto_secret",
+      "severity": "high"
+    },
+    "CWE-327": {
+      "name": "Use of a Broken or Risky Cryptographic Algorithm",
+      "vuln_class": "crypto_secret",
+      "severity": "medium"
+    },
+    "CWE-328": {
+      "name": "Use of Weak Hash",
+      "vuln_class": "crypto_secret",
+      "severity": "medium"
+    },
+    "CWE-330": {
+      "name": "Use of Insufficiently Random Values",
+      "vuln_class": "crypto_secret",
+      "severity": "medium"
+    },
+    "CWE-295": {
+      "name": "Improper Certificate Validation",
+      "vuln_class": "crypto_secret",
+      "severity": "medium"
+    },
+    "CWE-362": {
+      "name": "Concurrent Execution using Shared Resource with Improper Synchronization ('Race Condition')",
+      "vuln_class": "race",
+      "severity": "medium"
+    },
+    "CWE-367": {
+      "name": "Time-of-check Time-of-use (TOCTOU) Race Condition",
+      "vuln_class": "race",
+      "severity": "medium"
+    }
+  }
+}
