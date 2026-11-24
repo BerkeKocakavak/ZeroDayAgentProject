@@ -11,6 +11,7 @@ Sözleşme (contract.md):
 
 import json
 import re
+import sys
 from typing import NamedTuple
 
 # ---------------------------------------------------------------------------
@@ -352,6 +353,44 @@ RAW_PATTERNS = [
      r"\b(?:tmpnam|tempnam|mktemp)\s*\(",
      "Predictable temporary file name (race / symlink attack risk)",
      {"c", "cpp", "php", "python"}),
+    # ================= YAMA: EKSIK SINIFLAR ICIN EK KALIPLAR (memory/integer/injection/race/auth/crypto) =================
+    ("gets_unbounded", "sink",
+     r"\bgets\s*\(",
+     "gets() can never be used safely: unbounded write (Buffer Overflow)",
+     C_FAM),
+    ("scanf_str", "sink",
+     r"\b(?:scanf|sscanf|fscanf)\s*\([^;]*%(?![0-9*])[s\[]",
+     "scanf %s/%[ without field width writes unbounded input (Buffer Overflow)",
+     C_FAM),
+    ("str_to_int", "sink",
+     r"(?<![.\w>])(?:atoi|atol|atoll|strtol|strtoul|strtoll|strtoull)\s*\(",
+     "String-to-integer conversion: check range/error handling (Integer Overflow/truncation)",
+     C_FAM),
+    ("sql_exec", "sink",
+     r"(?<![.\w>])(?:sqlite3_exec|mysql_query|mysql_real_query|PQexec)\s*\(",
+     "SQL execution API: check the query is not built from untrusted input (SQL Injection)",
+     C_FAM),
+    ("argv_pass", "source",
+     r"\bgetopt(?:_long(?:_only)?)?\s*\(\s*\w+\s*,\s*\w*argv\b",
+     "getopt processes command-line arguments (untrusted user input)",
+     C_FAM),
+    ("race_primitive", "danger",
+     r"(?<![.\w>])(?:signal|sigaction|fork|vfork|pthread_create)\s*\(",
+     "Concurrency/signal primitive: check shared state and async-signal-safety (race condition)",
+     C_FAM),
+    ("priv_change", "danger",
+     r"(?<![.\w>])(?:setuid|seteuid|setgid|setreuid|setresuid|chroot)\s*\(",
+     "Privilege/identity change: check return value and ordering (auth/privilege logic)",
+     C_FAM),
+    ("strcmp_literal", "danger",
+     r"(?i)\b(?:strcmp|strncmp|strcasecmp)\s*\((?=[^;]*(?:pass|pwd|token|secret|admin|auth|login))[^;]*\"[^\"]*\"",
+     "Credential compared with string literal: hardcoded secret / non-constant-time compare (auth logic)",
+     C_FAM),
+    ("weak_crypto", "danger",
+     r"\b(?:MD5_Init|SHA1_Init|DES_ecb_encrypt|DES_set_key\w*|RC4_set_key|RC4|AES_ecb_encrypt)\s*\("
+     r"|\bEVP_(?:des\w*|rc4\w*|\w+_ecb)\s*\(",
+     "Weak/legacy cipher or ECB mode (crypto weakness)",
+     C_FAM),
 ]
 
 
@@ -413,7 +452,8 @@ def find_hints(chunk_text: str, lang: str) -> list[dict]:
     hints: list[dict] = []
     seen_on_line: set[tuple[int, str]] = set()  # aynı satırda aynı kalıp tekrar yazılmasın
 
-    for fallback_idx, raw_line in enumerate(chunk_text.splitlines(), start=1):
+    for fallback_idx, raw_line in enumerate(chunk_text.split("\n"), start=1):
+        raw_line = raw_line.rstrip("\r")
         match = LINE_PREFIX_RE.match(raw_line)
         if match:
             line_num = int(match.group(1))
@@ -485,6 +525,11 @@ def _check(title: str, code: str, lang: str, must=(), must_not=()):
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     print("=== Faz B-1: hints.py Doğrulama Testi Başlatılıyor ===\n")
 
     # ---- Roadmap'in istediği 3 temel test ----
