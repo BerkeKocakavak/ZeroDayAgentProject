@@ -1,137 +1,154 @@
-# 🛡️ Yerel Agentic Zafiyet Tespit Sistemi 
+# 🛡️ Yerel Agentic Zafiyet Tespit Sistemi (ZeroDayAgent)
 
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Network](https://img.shields.io/badge/A%C4%9F_Ba%C4%9Flant%C4%B1s%C4%B1-%25100_%C3%87evrimd%C4%B1%C5%9F%C4%B1_(Air--Gapped)-critical)
 ![Dependencies](https://img.shields.io/badge/Ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-S%C4%B1f%C4%B1r_Harici_Paket_(Python_Stdlib)-brightgreen)
-![Core LLM](https://img.shields.io/badge/Model-Qwen2.5--Coder_7B%2F14B_%7C_Llama--3.1-blue)
+![Core LLM](https://img.shields.io/badge/Model-Qwen2.5--Coder_7B_%2B_nomic--embed--text-blue)
 ![Engine](https://img.shields.io/badge/%C3%87%C4%B1kar%C4%B1m_Motoru-Ollama_(localhost%3A11434)-orange)
 
-Bu proje, kaynak kodlar içerisindeki önceden bilinmeyen (**sıfır gün / zero-day**) ve mantıksal güvenlik zafiyetlerini **tamamen internetsiz (air-gapped)** yerel bir makinede analiz ederek; zafiyetin CWE türünü, tam satır aralığını, sömürü mekanizmasını, önem derecesini ve düzeltme önerisini otonom ajan mimarisiyle raporlamak amacıyla geliştirilmiştir.
+Bu proje, kaynak kodlar içerisindeki güvenlik açıklarını ve önceden bilinmeyen (**zero-day**) zafiyet örüntülerini **tamamen internetsiz (air-gapped)** yerel bir ortamda; yerel **Hibrit RAG (BM25 + `nomic-embed-text` Embedding)**, **4 Ajanlı Otonom Akış** ve **sıfır harici bağımlılık (Pure Python Stdlib)** mimarisiyle tespit etmek ve düzeltme önerileriyle raporlamak amacıyla geliştirilmiştir.
 
-Sistem, `%100 Kod Kapsamı Garantisi` (Breadth-First tarama ile hiçbir kod parçasının atlanmaması) ve `Çok Katmanlı Kanıt Doğrulaması` ilkeleriyle tasarlanmıştır.
+---
+
+## 👥 Grup Bilgileri
+
+* **Grup No:** **Takım 3**
+* **Grup Temsilcisi:** **Berke Kocakavak**
+* **Lisans:** [MIT License](./LICENSE)
+
+| Üye Adı Soyadı | Öğrenci Numarası | Rol / Sorumluluk |
+| :--- | :--- | :--- |
+| **Berke Kocakavak** *(Grup Temsilcisi)* | `23118080059` | Veri Hazırlama, Seed/Juliet RAG Korpusu, Prompt Mühendisliği, Offline CLI (`main.py`), Benchmark & Ablation (`benchmark.py`), Ortam Doğrulama |
+| **Sude Nur Özmen** | `22118080052` | Ollama LLM/Embedding İstemcisi (`llm.py`), RAG Destekli Saldırgan Ajan (`scanner.py`), Yargıç Ajan (`verifier.py`), Breadth-First Orkestratör (`pipeline.py`) |
+| **Yusuf Emin Acar** | `23118080089` | Hibrit RAG Motoru (`rag_engine.py`), Source/Sink İpuçları (`hints.py`), Statik Kod İndeksi (`index.py`), Araçlar (`tools.py`), Parçalayıcı (`chunker.py`), Tekilleştirme & Raporlama (`merge.py`, `report.py`) |
+
+---
+
+## 📦 Proje Teslim Paketleri (RAG + Tutorial)
+
+* 📘 **Uygulama ve Kurulum Rehberi (Ollama & Ubuntu WSL):** [`HOW_TO_IMPLEMENT.md`](./HOW_TO_IMPLEMENT.md)
+* 🗜️ **Doğrudan Çalıştırılabilir RAG Teslim Arşivi:** [`rag.zip`](./rag.zip) *(İçeriğinde `HOW_TO_IMPLEMENT.md`, `rag_engine.py`, `llm.py`, `data_prep.py`, `config.json`, `data/seed_rag_corpus.json`, `data/rag_corpus.jsonl`, `data/rag_split.json` ve çevrimdışı doğrulama betikleri bulunur.)*
 
 ---
 
 ## ✨ Temel Tasarım İlkeleri ve Özellikler
 
-* **%100 Çevrimdışı (Air-Gapped) Çalışma:** Çalışma anında dış ağa çıkan tek bir soket veya telemetri çağrısı yoktur. `HF_HUB_OFFLINE=1` ve `TRANSFORMERS_OFFLINE=1` ortam kilitleriyle yalnızca `127.0.0.1:11434` (Ollama) üzerinden yerel çıkarım yapar.
-* **Sıfır Harici Bağımlılık (Pure Python Stdlib):** LangGraph, CrewAI, PyYAML veya `requests` gibi harici `pip` paketleri kullanılmaz. Tüm sistem Python 3.10+ standart kütüphanesiyle (`json`, `urllib.request`, `re`, `ast`, `pathlib`, `concurrent`) çalışır; işletim sistemi ve kurulum uyumsuzluğu riski sıfırdır.
-* **4 Ajanlı Otonom Akış ve Geri Besleme Döngüsü:** Okuyucu, Saldırgan, Yargıç ve Raporlayıcı ajanlar iş birliği yapar. Saldırgan ajan ihtiyaç duyduğunda otonom araç (`get_function`, `find_callers`, `grep`) çağırır; Yargıç ajan kararsız (`uncertain`) kaldığında Saldırgan'ı eksik fonksiyonu incelemesi için yeniden göreve çağırır.
-* **Prefix Caching (KV-Cache) ve 3'lü Grup Taraması:** Sabit kod ve statik bağlam promptun en üstünde tutularak Ollama KV-Cache mekanizması tetiklenir. Zafiyet sınıfları ilişkili 3 grupta (`mem_int`, `inj_path`, `logic_crypto_race`) taranarak çağrı maliyeti %57 azaltılır.
-* **Kanıt (Evidence) Tabanlı Satır Garantisi:** Yorum satırları silinmez, satır numaralarını korumak için içi boşaltılır. Modelin alıntıladığı `evidence` satırı kod içinde deterministik olarak aranarak olası satır kaymaları otomatik düzeltilir.
+* **%100 Çevrimdışı (Air-Gapped) Çalışma:** Çalışma anında dış ağa çıkan tek bir soket veya telemetri çağrısı yoktur. `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1` ve `OLLAMA_NO_CLOUD=1` kilitleriyle yalnızca `http://127.0.0.1:11434` (yerel Ollama) ile konuşur.
+* **Sıfır Harici Bağımlılık (Pure Python Stdlib):** LangChain, CrewAI, ChromaDB, FAISS, NumPy veya `requests` gibi hiçbir harici `pip` paketi kullanılmaz. Tüm sistem Python 3.10+ standart kütüphanesiyle çalışır.
+* **Yerel Hibrit RAG Motoru (BM25 + Embedding):** 7 zafiyet sınıfında (`memory`, `integer`, `injection`, `path_file`, `auth_logic`, `crypto_secret`, `race`) 35 CWE'yi kapsayan korpusu `nomic-embed-text` (768 boyutlu vektör) ve saf Python BM25 ($k_1=1.5, b=0.75$) skorlarıyla hibrit olarak indeksler; Ollama yoksa otomatik olarak BM25-only moda düşer.
+* **4 Ajanlı Otonom Akış ve Geri Besleme Döngüsü:** Okuyucu (`chunker.py`, `hints.py`, `index.py`), RAG Destekli Saldırgan (`scanner.py`, `tools.py`), Kuşkucu Yargıç (`verifier.py`) ve Raporlayıcı (`merge.py`, `report.py`) ajanlar iş birliği yapar.
+* **Kanıt (Evidence) Tabanlı Satır Garantisi:** Yorum satırları satır numarasını koruyacak şekilde boşaltılır; modelin alıntıladığı `evidence` satırı kodda deterministik olarak eşlenerek gerçek satır numarası doğrulanır.
 
 ---
 
 ## 🏗️ Sistem Mimarisi ve Agentic Akış
 
 ```text
-python main.py <hedef_klasor_veya_dosya> [--config config.json] [--fast]
+python main.py <hedef_klasor_veya_dosya> [--mode auto|deep|group|fast] [--out ./output]
        │
        ▼
 [0. KALİBRASYON & ÖN İNDEKSLEME] (pipeline.py + index.py)
-   ├─ İlk 2 çağrı ile donanım hızını ölç -> Otomatik Mod Seçimi (Derin / Grup / Hızlı / Acil)
-   └─ Tüm projeyi tarayıp AST/Regex tabanlı CodeIndex oluştur (Fonksiyonlar, #define, struct, Call Graph)
+   ├─ İlk 2 çağrı ile donanım hızını ölç -> Otomatik Mod Seçimi (deep / group / fast)
+   └─ Tüm projeyi tarayıp statik CodeIndex oluştur (Fonksiyonlar, #define, struct, Call Graph)
        │
        ▼
 [1. OKUYUCU AJAN] (chunker.py + hints.py + index.py)
    ├─ Dil tespiti -> Fonksiyon bazlı bölme (string-korumalı yorum boşaltma, 1-tabanlı satır koruma)
-   ├─ Statik Bağlam Enjeksiyonu: Çağıran/çağrılan imzaları + kullanılan struct/#define tanımlarını ekle
-   └─ Source (argv, recv, input) ve Sink (strcpy, system, eval) ipuçlarını işaretle -> Priority (0, 1, 2) ata
+   └─ Source/Sink ipuçlarını işaretle -> Priority (0, 1, 2) ata
        │
        ▼
-[2. SALDIRGAN AJAN] (scanner.py + tools.py + prompts/)
-   ├─ Breadth-First Döngüsü: Önce en yüksek öncelikli zafiyet grupları tüm Chunk'lar üzerinde çalıştırılır
-   ├─ Prefix-Cache Prompt: [Sabit Kod + Bağlam] (Üstte) + [Zafiyet Sınıfı Checklist] (Altta)
-   ├─ Otonom Araç Çağırma (max_tool_steps=3): get_function(name) | find_callers(name) | grep(pattern)
-   └─ Zorunlu JSON Şeması: Önce adım adım 'reasoning' (veri akışı izi), ardından 'findings' ve 'evidence' kontrolü
+[2. SALDIRGAN AJAN + HİBRİT RAG] (scanner.py + rag_engine.py + tools.py + prompts/)
+   ├─ RAG: rag_engine.retrieve_similar() ile en yakın zafiyet/yama örneklerini {RAG_EXAMPLES}'a enjekte et
+   ├─ Breadth-First 3 Grup Taraması: mem_int -> inj_path -> logic_crypto_race
+   ├─ Otonom Araç Çağırma (max_tool_steps=3): get_function | find_callers | grep | get_definition
+   └─ Zorunlu JSON Şeması: Önce adım adım 'reasoning', ardından 'findings' ve 'evidence' doğrulaması
        │
        ▼
 [3. YARGIÇ AJAN] (verifier.py — Kuşkucu Güvenlik Mühendisi Personası)
-   ├─ Filtre: Güven puanı >= 0.35 olan ve parça başına Top-3 bulgu incelenir
-   ├─ Deterministik Ön Kontrol: Alıntılanan 'evidence' gerçekten o satırda var mı?
-   ├─ Karar: 'confirmed' (güven >= 0.85), 'rejected' (güven * 0.4, silinmez) veya 'uncertain'
-   └─ AGENTIC GERİ BESLEME: Karar 'uncertain' ise eksik yardımcı fonksiyonu çekip Saldırgan'a 1 ek tur yaptırır!
+   ├─ Deterministik evidence ön kontrolü + LLM çapraz sorgulama
+   ├─ Karar: 'confirmed', 'rejected' (güven * 0.4, silinmez) veya 'uncertain'
+   └─ Eksik fonksiyon varsa araçla ek bağlam çekip tekrar değerlendirme
        │
        ▼
 [4. RAPORLAYICI AJAN] (merge.py + report.py)
-   ├─ Aynı dosya + örtüşen satır (±3) + aynı vuln_class/CWE ailesindeki tekrarları tekilleştir
-   └─ Çıktılar: rapor.json, rapor.md (En Olası Top-10 Vitrini + Tüm Bulgular), coverage.json, agent_trace.jsonl
+   ├─ CWE/satır bazlı tekilleştirme ve önceliklendirme
+   └─ Çıktılar: rapor.md (Top-10 Özet Tablosu + Detay Kartları), rapor.json, coverage.json, agent_trace.jsonl
 ```
-
----
-
-## ⚡ Otomatik Hız Kalibrasyonu ve Zaman Bütçesi Yönetimi
-
-Sistem çalışma anında ilk 2 LLM çağrısının süresini ölçer ve 30 dakikalık (1800 sn) toplam bütçeye sığmak için otomatik vites değiştirir:
-
-| Ölçülen Çağrı Süresi | Tahmini Donanım | Seçilen Otomatik Mod | Çalışma Prensibi ve Kapsam Garantisi |
-| :--- | :--- | :--- | :--- |
-| **< 4 saniye** | Güçlü Harici GPU | **Derin Mod (Tam Analiz)** | 3 Zafiyet Grubu × Tüm Parçalar + Araç Çağırma (3 adım) + Yargıç Doğrulaması. |
-| **4 – 12 saniye** | Orta GPU / Apple M | **Dengeli Grup Modu** | Breadth-First 3 Zafiyet Grubu. Priority 0/1 tam araç ve Yargıç; Priority 2 hızlı geçiş. |
-| **12 – 25 saniye** | Giriş GPU / Hızlı CPU | **Öncelik Odaklı Hızlı Mod** | Priority 0/1 parçalar 3 grupla; Priority 2 parçalar tek birleşik prompt ile taranır. |
-| **> 25 saniye** | Sadece CPU | **Acil Durum (Fast) Modu** | Tüm parçalar Priority sırasıyla tek birleşik prompt ile taranır; hiçbir parça atlanmaz. |
 
 ---
 
 ## 📂 Proje Klasör Yapısı
 
 ```text
-project/
-├── main.py              # CLI giriş noktası, ortam kilidi (HF_HUB_OFFLINE=1)
-├── config.json          # Model, zaman bütçesi ve Ollama num_ctx=8192 ayarları
-├── contract.md          # Veri yapıları ve modül imzaları teknik sözleşmesi
-├── llm.py               # urllib.request ile Ollama API istemcisi, JSON şema zorlama
-├── pipeline.py          # Hız kalibrasyonu, Breadth-First tarama döngüsü, zaman bütçesi
-├── scanner.py           # Saldırgan ajan, Prefix-Cache prompt birleştirme, araç döngüsü
-├── verifier.py          # Yargıç ajan, kanıt (evidence) kontrolü, Saldırgan geri beslemesi
-├── chunker.py           # Fonksiyon bölme, string-korumalı yorum boşaltma, satır numaralama
-├── index.py             # Fonksiyon haritası, #define/struct çıkarımı, Call Graph, grep
-├── hints.py             # Source ve Sink regex kalıpları, öncelik (priority) hesaplama
-├── tools.py             # get_function, find_callers, grep araçlarının çalıştırılması
-├── merge.py             # CWE ailesi / vuln_class bazlı tekilleştirme ve sıralama
-├── report.py            # rapor.json, rapor.md (Top-10 + Tam Liste), coverage.json, trace
-├── prompts/             # grup_*.txt, sinif_*.txt, verifier.txt, cwe_enum.json
-├── benchmark.py         # Etiketli veri üzerinde Recall, Precision, F1 ve Ablation ölçümü
-├── data/                # Juliet/SARD, CVEfixes (açıklı + düzeltilmiş negatif örnekler)
-├── tests_own/           # Ekibin yazdığı çok fonksiyonlu/mantık hatalı sıfır gün testleri
-└── setup/               # Offline kurulum rehberi, model yedekleme ve test betikleri
+ZeroDayAgentProject/
+├── LICENSE                     # MIT Lisansı
+├── README.md                   # Proje özeti, Grup Bilgileri (Takım 3) ve kurulum rehberi
+├── HOW_TO_IMPLEMENT.md         # Ollama & Ubuntu WSL RAG Embedding Tutorial + Örnek Çalıştırmalar
+├── rag.zip                     # Doğrudan çalıştırılabilir RAG teslim paketi
+├── config.json                 # Model, RAG, zaman bütçesi ve Ollama ayarları
+├── contract.md                 # Veri yapıları ve modül imzaları teknik sözleşmesi
+├── main.py                     # Ortam kilitli (HF_HUB_OFFLINE=1), canlı ilerleme çubuklu CLI
+├── benchmark.py                # Precision, Recall, F1 ve RAG Açık/Kapalı Ablation testi
+├── llm.py                      # Ollama /api/embed ve /api/chat istemcisi (stdlib urllib)
+├── data_prep.py                # Seed + Juliet C/C++ korpus üretici ve 80/20 train/eval ayırıcı
+├── rag_engine.py               # Yerel Hibrit RAG motoru (BM25 + Embedding) ve demo CLI
+├── pipeline.py                 # Hız kalibrasyonu, Breadth-First orkestratör, zaman bütçesi
+├── scanner.py                  # RAG destekli saldırgan ajan
+├── verifier.py                 # Kuşkucu yargıç ajan ve araç geri beslemesi
+├── chunker.py                  # String-korumalı yorum boşaltıcı ve satır korumalı parçalayıcı
+├── index.py                    # Statik kod indeksi (#define, struct, call graph)
+├── hints.py                    # Source/Sink/Danger regex kalıp yakalayıcı
+├── tools.py                    # Ajan kod inceleme araçları (get_function, find_callers, grep, get_definition)
+├── merge.py                    # Bulgu tekilleştirme ve sıralama
+├── report.py                   # Top-10 özetli rapor.md, rapor.json ve coverage.json üretici
+├── prompts/                    # 35 CWE kapalı enum (cwe_enum.json) ve ajan prompt şablonları
+├── data/                       # seed_rag_corpus.json, rag_corpus.jsonl, rag_split.json
+└── setup/                      # check_offline_env.py, prepare_datasets.py, cve_benchmark.py, kur.bat, kur.sh
 ```
 
 ---
 
-## 🚀 Kurulum ve Kullanım (100% Offline)
+## 🚀 Hızlı Kurulum ve Kullanım (%100 Offline)
 
-### 1. Ön Hazırlık (Yerel Ollama Servisi)
-Yerel makinede Ollama servisinin çalıştığından ve modelin yüklü olduğundan emin olun:
+Ayrıntılı **Windows & Ubuntu WSL** Ollama ve RAG embedding adımları için [`HOW_TO_IMPLEMENT.md`](./HOW_TO_IMPLEMENT.md) dosyasına bakın.
+
+### 1. Yerel Ollama Modelleri
 ```bash
-ollama list
-# Çıktıda qwen2.5-coder:7b (veya 14b / llama3.1:8b) görünmelidir.
+ollama pull nomic-embed-text
+ollama pull qwen2.5-coder:7b
 ```
 
-### 2. Tarama Çalıştırma
-Harici hiçbir `pip` kurulumuna gerek yoktur. Doğrudan Python 3.10+ ile çalıştırılır:
+### 2. RAG Veri Seti Hazırlama ve Hibrit İndeksleme
 ```bash
-# Standart otomatik kalibrasyonlu tarama
-python main.py ./tests_own/ornek_proje
+# Korpus ve %80/%20 train/eval ayrımını üret
+python data_prep.py
 
-# Özel konfigürasyon ve çıktı klasörü ile çalıştırma
-python main.py ./hedef_kod --config config.json --out ./output
+# Yerel nomic-embed-text + BM25 hibrit indeksini kur
+python rag_engine.py --train
 
-# Hızlı mod veya Ablation test bayrakları
-python main.py ./hedef_kod --fast
-python main.py ./hedef_kod --no-tools --no-verify
+# İstatistikler, örnek sorgu ve eval hit@k değerlendirmesi
+python rag_engine.py --stats
+python rag_engine.py --query "buffer overflow"
+python rag_engine.py --eval
 ```
 
-### 3. Üretilen Çıktılar (`./output/`)
-* `rapor.md`: En Olası 10 Kritik Bulgu (Top-10) özet tablosu ve detaylı zafiyet/düzeltme açıklamaları.
-* `rapor.json`: Otomatik değerlendirme için makine okunur tam bulgu listesi.
-* `coverage.json`: Taranan tüm kod parçalarının (chunk) kapsam ve süre kanıtı.
-* `agent_trace.jsonl`: Saldırgan ve Yargıç ajanların araç çağırma ve geri besleme karar izleri.
+### 3. Ortam Kontrolü, Kod Taraması ve Benchmark
+```bash
+# Çevrimdışı ortam ve stdlib-only doğrulaması (8/8 PASS)
+python setup/check_offline_env.py --strict
+
+# Hedef dosya veya proje klasörünü tara
+python main.py ./hedef_dosya.c --mode auto
+
+# RAG Açık vs. RAG Kapalı Ablation Benchmark
+python benchmark.py --limit 7
+```
 
 ---
 
-## 📜 Açık Kaynak ve Lisans Beyanı (Ticari Ürün Yasağı Kanıtı)
+## 📜 Lisans
 
-Bu projede hiçbir ticari ürün, kapalı kaynak SAST aracı (Semgrep, Snyk vb.) veya dış API (OpenAI vb.) **kullanılmamıştır**:
-* **Çekirdek Dil Modeli:** `Qwen2.5-Coder` — **Apache License 2.0** (Tamamen açık kaynak).
-* **Yerel Çıkarım Motoru:** `Ollama` — **MIT License** (Tamamen açık kaynak).
-* **Sistem Kod Tabanı:** Yalnızca Python Standart Kütüphanesi (`stdlib`) kullanılarak geliştirilmiştir.
+Bu proje **[MIT Lisansı](./LICENSE)** altında açık kaynak olarak sunulmaktadır.
+* **Çekirdek Dil Modeli:** `Qwen2.5-Coder` (Apache License 2.0) & `nomic-embed-text` (Apache License 2.0)
+* **Yerel Çıkarım Motoru:** `Ollama` (MIT License)
+* **Proje Kod Tabanı:** Yalnızca Python 3.10+ Standart Kütüphanesi (`stdlib`)
