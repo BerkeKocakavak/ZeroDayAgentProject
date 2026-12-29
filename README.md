@@ -1,154 +1,184 @@
-# 🛡️ Yerel Agentic Zafiyet Tespit Sistemi (ZeroDayAgent)
+# 🛡️ ZeroDayAgent — Local Agentic Vulnerability Detection System
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Network](https://img.shields.io/badge/A%C4%9F_Ba%C4%9Flant%C4%B1s%C4%B1-%25100_%C3%87evrimd%C4%B1%C5%9F%C4%B1_(Air--Gapped)-critical)
-![Dependencies](https://img.shields.io/badge/Ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-S%C4%B1f%C4%B1r_Harici_Paket_(Python_Stdlib)-brightgreen)
-![Core LLM](https://img.shields.io/badge/Model-Qwen2.5--Coder_7B_%2B_nomic--embed--text-blue)
-![Engine](https://img.shields.io/badge/%C3%87%C4%B1kar%C4%B1m_Motoru-Ollama_(localhost%3A11434)-orange)
+![Network](https://img.shields.io/badge/Network-100%25_Offline_(Air--Gapped)-critical)
+![Dependencies](https://img.shields.io/badge/Dependencies-Zero_External_Packages_(Python_Stdlib)-brightgreen)
+![Core LLM](https://img.shields.io/badge/Models-Qwen2.5--Coder_7B_%2B_nomic--embed--text-blue)
+![Engine](https://img.shields.io/badge/Inference-Ollama_(localhost%3A11434)-orange)
 
-Bu proje, kaynak kodlar içerisindeki güvenlik açıklarını ve önceden bilinmeyen (**zero-day**) zafiyet örüntülerini **tamamen internetsiz (air-gapped)** yerel bir ortamda; yerel **Hibrit RAG (BM25 + `nomic-embed-text` Embedding)**, **4 Ajanlı Otonom Akış** ve **sıfır harici bağımlılık (Pure Python Stdlib)** mimarisiyle tespit etmek ve düzeltme önerileriyle raporlamak amacıyla geliştirilmiştir.
-
----
-
-## 👥 Grup Bilgileri
-
-* **Grup No:** **Takım 3**
-* **Grup Temsilcisi:** **Berke Kocakavak**
-* **Lisans:** [MIT License](./LICENSE)
-
-| Üye Adı Soyadı | Öğrenci Numarası | Rol / Sorumluluk |
-| :--- | :--- | :--- |
-| **Berke Kocakavak** *(Grup Temsilcisi)* | `23118080059` | Veri Hazırlama, Seed/Juliet RAG Korpusu, Prompt Mühendisliği, Offline CLI (`main.py`), Benchmark & Ablation (`benchmark.py`), Ortam Doğrulama |
-| **Sude Nur Özmen** | `22118080052` | Ollama LLM/Embedding İstemcisi (`llm.py`), RAG Destekli Saldırgan Ajan (`scanner.py`), Yargıç Ajan (`verifier.py`), Breadth-First Orkestratör (`pipeline.py`) |
-| **Yusuf Emin Acar** | `23118080089` | Hibrit RAG Motoru (`rag_engine.py`), Source/Sink İpuçları (`hints.py`), Statik Kod İndeksi (`index.py`), Araçlar (`tools.py`), Parçalayıcı (`chunker.py`), Tekilleştirme & Raporlama (`merge.py`, `report.py`) |
+**ZeroDayAgent** is a fully offline (**air-gapped**), zero-dependency (**Python standard library only**) local agentic vulnerability detection system. Instead of relying on cloud APIs or known CVE signature matching, it combines local Ollama models (`qwen2.5-coder:7b` and `nomic-embed-text`), a **Hybrid RAG (BM25 + Embedding)** knowledge base, and a **4-stage autonomous agent pipeline** to analyze source code data flows and report security flaws with their CWE classification, exact line numbers, verbatim code evidence, and remediation patches.
 
 ---
 
-## 📦 Proje Teslim Paketleri (RAG + Tutorial)
+## 👥 Team Information
 
-* 📘 **Uygulama ve Kurulum Rehberi (Ollama & Ubuntu WSL):** [`HOW_TO_IMPLEMENT.md`](./HOW_TO_IMPLEMENT.md)
-* 🗜️ **Doğrudan Çalıştırılabilir RAG Teslim Arşivi:** [`rag.zip`](./rag.zip) *(İçeriğinde `HOW_TO_IMPLEMENT.md`, `rag_engine.py`, `llm.py`, `data_prep.py`, `config.json`, `data/seed_rag_corpus.json`, `data/rag_corpus.jsonl`, `data/rag_split.json` ve çevrimdışı doğrulama betikleri bulunur.)*
+* **Group No:** **Team 3 (Takım 3)**
+* **Group Representative:** **Berke Kocakavak**
+* **License:** [MIT License](./LICENSE)
 
----
-
-## ✨ Temel Tasarım İlkeleri ve Özellikler
-
-* **%100 Çevrimdışı (Air-Gapped) Çalışma:** Çalışma anında dış ağa çıkan tek bir soket veya telemetri çağrısı yoktur. `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1` ve `OLLAMA_NO_CLOUD=1` kilitleriyle yalnızca `http://127.0.0.1:11434` (yerel Ollama) ile konuşur.
-* **Sıfır Harici Bağımlılık (Pure Python Stdlib):** LangChain, CrewAI, ChromaDB, FAISS, NumPy veya `requests` gibi hiçbir harici `pip` paketi kullanılmaz. Tüm sistem Python 3.10+ standart kütüphanesiyle çalışır.
-* **Yerel Hibrit RAG Motoru (BM25 + Embedding):** 7 zafiyet sınıfında (`memory`, `integer`, `injection`, `path_file`, `auth_logic`, `crypto_secret`, `race`) 35 CWE'yi kapsayan korpusu `nomic-embed-text` (768 boyutlu vektör) ve saf Python BM25 ($k_1=1.5, b=0.75$) skorlarıyla hibrit olarak indeksler; Ollama yoksa otomatik olarak BM25-only moda düşer.
-* **4 Ajanlı Otonom Akış ve Geri Besleme Döngüsü:** Okuyucu (`chunker.py`, `hints.py`, `index.py`), RAG Destekli Saldırgan (`scanner.py`, `tools.py`), Kuşkucu Yargıç (`verifier.py`) ve Raporlayıcı (`merge.py`, `report.py`) ajanlar iş birliği yapar.
-* **Kanıt (Evidence) Tabanlı Satır Garantisi:** Yorum satırları satır numarasını koruyacak şekilde boşaltılır; modelin alıntıladığı `evidence` satırı kodda deterministik olarak eşlenerek gerçek satır numarası doğrulanır.
+| Member | Student ID | Role & Responsibilities | Contribution |
+| :--- | :--- | :--- | :---: |
+| **Sude Nur Özmen** | `22118080052` | Local Ollama LLM/Embedding Client (`llm.py`), RAG-Augmented Scanner Agent (`scanner.py`), Skeptical Verifier Judge (`verifier.py`), Speed-Calibrated Breadth-First Orchestrator (`pipeline.py`) | **35%** |
+| **Berke Kocakavak** *(Group Representative)* | `23118080059` | RAG Dataset & Pipeline (`data_prep.py`, `seed_rag_corpus.json`), 35-CWE Enum & Prompt Engineering (`prompts/`), Offline CLI (`main.py`), Precision/Recall/F1 & RAG Ablation Benchmark (`benchmark.py`), Environment Verification & Delivery (`setup/`, `HOW_TO_IMPLEMENT.md`, `rag.zip`) | **34%** |
+| **Yusuf Emin Acar** | `23118080089` | Local Hybrid RAG Engine (`rag_engine.py`), Source/Sink Static Hints (`hints.py`), Static Code Indexer (`index.py`), Agent Inspection Tools (`tools.py`), Line-Preserving Chunker (`chunker.py`), Deduplication & Reporting (`merge.py`, `report.py`) | **31%** |
 
 ---
 
-## 🏗️ Sistem Mimarisi ve Agentic Akış
+## 📦 Delivery Package (RAG + Tutorial)
+
+* 📘 **Implementation & Setup Tutorial (Ollama & Ubuntu WSL):** [`HOW_TO_IMPLEMENT.md`](./HOW_TO_IMPLEMENT.md)
+* 🗜️ **Self-Contained Runnable RAG Archive:** [`rag.zip`](./rag.zip) *(Contains `HOW_TO_IMPLEMENT.md`, `LICENSE`, `config.json`, `llm.py`, `data_prep.py`, `rag_engine.py`, `data/seed_rag_corpus.json`, `data/rag_corpus.jsonl`, `data/rag_split.json`, and offline verification/setup scripts.)*
+
+---
+
+## ✨ Key Design Principles & Features
+
+* **100% Offline (Air-Gapped) Execution:** Zero external network calls or telemetry at runtime. `main.py` enforces `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, and `OLLAMA_NO_CLOUD=1`, and all HTTP clients use `urllib.request.ProxyHandler({})` to communicate strictly with `http://127.0.0.1:11434`.
+* **Zero External Dependencies (Pure Python Stdlib):** No `pip` packages (`LangChain`, `CrewAI`, `ChromaDB`, `FAISS`, `NumPy`, `requests`, etc.) are used. All 17 Python modules run solely on the Python 3.10+ standard library.
+* **Local Hybrid RAG Engine (BM25 + Embeddings):** Covers **7 vulnerability classes** (`memory`, `integer`, `injection`, `path_file`, `auth_logic`, `crypto_secret`, `race`) and **35 CWEs** across **9,309 curated + Juliet C/C++ examples** (80/20 split: `7,448` train / `1,861` eval, fixed `seed=42`). Combines stdlib BM25 ($k_1=1.5, b=0.75$) with 768-dimensional `nomic-embed-text` cosine similarity ($\alpha = 0.5$), with graceful automatic fallback to BM25-only mode if Ollama is unavailable.
+* **4-Agent Autonomous Workflow with Feedback Loop:** Reader (`chunker.py`, `hints.py`, `index.py`), RAG-Augmented Attacker (`scanner.py`, `tools.py`), Skeptical Judge (`verifier.py`), and Reporter (`merge.py`, `report.py`) collaborate to maximize recall while suppressing false positives.
+* **Deterministic Evidence & Line-Number Guarantee:** Comments are stripped without shifting line numbers, and every LLM-reported `evidence` snippet is deterministically verified against the source chunk to prevent hallucinated lines.
+
+---
+
+## 🏗️ System Architecture & Agentic Pipeline
 
 ```text
-python main.py <hedef_klasor_veya_dosya> [--mode auto|deep|group|fast] [--out ./output]
+python main.py <target_file_or_dir> [--mode auto|deep|group|fast] [--out ./output]
        │
        ▼
-[0. KALİBRASYON & ÖN İNDEKSLEME] (pipeline.py + index.py)
-   ├─ İlk 2 çağrı ile donanım hızını ölç -> Otomatik Mod Seçimi (deep / group / fast)
-   └─ Tüm projeyi tarayıp statik CodeIndex oluştur (Fonksiyonlar, #define, struct, Call Graph)
+[0. CALIBRATION & STATIC INDEXING] (pipeline.py + index.py)
+   ├─ Measure first 2 LLM calls -> Auto-select scan mode (deep / group / fast) within time budget
+   └─ Build static CodeIndex across the project (Functions, #define, struct, Call Graph)
        │
        ▼
-[1. OKUYUCU AJAN] (chunker.py + hints.py + index.py)
-   ├─ Dil tespiti -> Fonksiyon bazlı bölme (string-korumalı yorum boşaltma, 1-tabanlı satır koruma)
-   └─ Source/Sink ipuçlarını işaretle -> Priority (0, 1, 2) ata
+[1. READER AGENT] (chunker.py + hints.py + index.py)
+   ├─ Language detection -> Function-aware chunking (string-safe comment blanking, 1-based lines)
+   └─ Tag Source/Sink/Danger patterns -> Assign chunk Priority (0, 1, 2)
        │
        ▼
-[2. SALDIRGAN AJAN + HİBRİT RAG] (scanner.py + rag_engine.py + tools.py + prompts/)
-   ├─ RAG: rag_engine.retrieve_similar() ile en yakın zafiyet/yama örneklerini {RAG_EXAMPLES}'a enjekte et
-   ├─ Breadth-First 3 Grup Taraması: mem_int -> inj_path -> logic_crypto_race
-   ├─ Otonom Araç Çağırma (max_tool_steps=3): get_function | find_callers | grep | get_definition
-   └─ Zorunlu JSON Şeması: Önce adım adım 'reasoning', ardından 'findings' ve 'evidence' doğrulaması
+[2. ATTACKER AGENT + HYBRID RAG] (scanner.py + rag_engine.py + tools.py + prompts/)
+   ├─ RAG Retrieval: Inject top-k similar vulnerable/secure code pairs into {RAG_EXAMPLES}
+   ├─ Breadth-First 3-Group Scan: mem_int -> inj_path -> logic_crypto_race (or fast_omni)
+   ├─ Autonomous Tool Calls (max_tool_steps=3): get_function | find_callers | grep | get_definition
+   └─ Strict JSON Schema: Step-by-step 'reasoning' first, then 'findings' + deterministic 'evidence' check
        │
        ▼
-[3. YARGIÇ AJAN] (verifier.py — Kuşkucu Güvenlik Mühendisi Personası)
-   ├─ Deterministik evidence ön kontrolü + LLM çapraz sorgulama
-   ├─ Karar: 'confirmed', 'rejected' (güven * 0.4, silinmez) veya 'uncertain'
-   └─ Eksik fonksiyon varsa araçla ek bağlam çekip tekrar değerlendirme
+[3. VERIFIER JUDGE AGENT] (verifier.py — Skeptical Security Engineer Persona)
+   ├─ Deterministic evidence pre-check + adversarial LLM cross-examination
+   ├─ Verdict: 'confirmed', 'rejected' (confidence * 0.4, preserved for audit), or 'uncertain'
+   └─ Agentic Feedback: Fetches missing function definitions via tools when verdict is 'uncertain'
        │
        ▼
-[4. RAPORLAYICI AJAN] (merge.py + report.py)
-   ├─ CWE/satır bazlı tekilleştirme ve önceliklendirme
-   └─ Çıktılar: rapor.md (Top-10 Özet Tablosu + Detay Kartları), rapor.json, coverage.json, agent_trace.jsonl
+[4. REPORTER AGENT] (merge.py + report.py)
+   ├─ Deduplicate overlapping findings by file, line range, and CWE/class family
+   └─ Outputs: rapor.md (Top-10 Summary Table + Detailed Cards), rapor.json, coverage.json, agent_trace.jsonl
 ```
 
 ---
 
-## 📂 Proje Klasör Yapısı
+## 📂 Project Structure
 
 ```text
 ZeroDayAgentProject/
-├── LICENSE                     # MIT Lisansı
-├── README.md                   # Proje özeti, Grup Bilgileri (Takım 3) ve kurulum rehberi
-├── HOW_TO_IMPLEMENT.md         # Ollama & Ubuntu WSL RAG Embedding Tutorial + Örnek Çalıştırmalar
-├── rag.zip                     # Doğrudan çalıştırılabilir RAG teslim paketi
-├── config.json                 # Model, RAG, zaman bütçesi ve Ollama ayarları
-├── contract.md                 # Veri yapıları ve modül imzaları teknik sözleşmesi
-├── main.py                     # Ortam kilitli (HF_HUB_OFFLINE=1), canlı ilerleme çubuklu CLI
-├── benchmark.py                # Precision, Recall, F1 ve RAG Açık/Kapalı Ablation testi
-├── llm.py                      # Ollama /api/embed ve /api/chat istemcisi (stdlib urllib)
-├── data_prep.py                # Seed + Juliet C/C++ korpus üretici ve 80/20 train/eval ayırıcı
-├── rag_engine.py               # Yerel Hibrit RAG motoru (BM25 + Embedding) ve demo CLI
-├── pipeline.py                 # Hız kalibrasyonu, Breadth-First orkestratör, zaman bütçesi
-├── scanner.py                  # RAG destekli saldırgan ajan
-├── verifier.py                 # Kuşkucu yargıç ajan ve araç geri beslemesi
-├── chunker.py                  # String-korumalı yorum boşaltıcı ve satır korumalı parçalayıcı
-├── index.py                    # Statik kod indeksi (#define, struct, call graph)
-├── hints.py                    # Source/Sink/Danger regex kalıp yakalayıcı
-├── tools.py                    # Ajan kod inceleme araçları (get_function, find_callers, grep, get_definition)
-├── merge.py                    # Bulgu tekilleştirme ve sıralama
-├── report.py                   # Top-10 özetli rapor.md, rapor.json ve coverage.json üretici
-├── prompts/                    # 35 CWE kapalı enum (cwe_enum.json) ve ajan prompt şablonları
+├── LICENSE                     # MIT License
+├── README.md                   # Project overview, Team 3 info, and quick start
+├── HOW_TO_IMPLEMENT.md         # Step-by-step Ollama & Ubuntu WSL RAG embedding tutorial
+├── rag.zip                     # Self-contained runnable RAG delivery archive
+├── config.json                 # Model, RAG hybrid alpha, budget, and Ollama settings
+├── contract.md                 # Module data structures and function signatures contract
+├── main.py                     # Offline-locked (HF_HUB_OFFLINE=1) CLI with live progress bar
+├── web_ui.py                   # 100% offline, stdlib-only local Web UI (file upload + code editor + RAG explorer)
+├── benchmark.py                # Precision, Recall, F1, and RAG On/Off ablation benchmark
+├── llm.py                      # Local Ollama /api/embed and /api/chat client (stdlib urllib)
+├── data_prep.py                # Seed + Juliet C/C++ corpus builder and 80/20 train/eval splitter
+├── rag_engine.py               # Local Hybrid RAG engine (BM25 + Embedding) and demo CLI
+├── pipeline.py                 # Speed-calibrated breadth-first orchestrator with budget control
+├── scanner.py                  # RAG-augmented vulnerability scanner agent
+├── verifier.py                 # Skeptical judge agent with tool-assisted feedback loop
+├── chunker.py                  # String-safe comment blanker and line-preserving code chunker
+├── index.py                    # Static code indexer (#define, struct, call graph)
+├── hints.py                    # Multi-language Source/Sink/Danger regex pattern detector
+├── tools.py                    # Agentic code inspection tools (get_function, find_callers, grep, get_definition)
+├── merge.py                    # Finding deduplication and severity/confidence ranking
+├── report.py                   # Top-10 Markdown report, JSON report, and coverage writer
+├── prompts/                    # Closed 35-CWE enum (cwe_enum.json) and specialized agent prompts
 ├── data/                       # seed_rag_corpus.json, rag_corpus.jsonl, rag_split.json
 └── setup/                      # check_offline_env.py, prepare_datasets.py, cve_benchmark.py, kur.bat, kur.sh
 ```
 
 ---
 
-## 🚀 Hızlı Kurulum ve Kullanım (%100 Offline)
+## 🚀 Quick Start & Usage (100% Offline)
 
-Ayrıntılı **Windows & Ubuntu WSL** Ollama ve RAG embedding adımları için [`HOW_TO_IMPLEMENT.md`](./HOW_TO_IMPLEMENT.md) dosyasına bakın.
+For detailed **Ubuntu WSL2** and **Windows** Ollama setup and RAG embedding instructions, see [`HOW_TO_IMPLEMENT.md`](./HOW_TO_IMPLEMENT.md).
 
-### 1. Yerel Ollama Modelleri
+### 1. Pull Local Ollama Models (One-Time Setup)
 ```bash
 ollama pull nomic-embed-text
 ollama pull qwen2.5-coder:7b
 ```
 
-### 2. RAG Veri Seti Hazırlama ve Hibrit İndeksleme
+### 2. Initialize Directories & Build Local RAG Index
+No `pip install` is required — only Python 3.10+.
 ```bash
-# Korpus ve %80/%20 train/eval ayrımını üret
+# Windows:
+setup\kur.bat
+
+# Linux / Ubuntu WSL:
+bash setup/kur.sh
+```
+Or run the steps manually:
+```bash
+# Build corpus & 80/20 train/eval split
 python data_prep.py
 
-# Yerel nomic-embed-text + BM25 hibrit indeksini kur
+# Build Hybrid RAG index (BM25 + local nomic-embed-text embeddings)
 python rag_engine.py --train
+# Fast BM25-only index (~2-3 seconds, works even without Ollama):
+python rag_engine.py --train --no-embeddings
 
-# İstatistikler, örnek sorgu ve eval hit@k değerlendirmesi
+# Inspect dataset stats, sample queries, and retrieval hit@k evaluation
 python rag_engine.py --stats
 python rag_engine.py --query "buffer overflow"
 python rag_engine.py --eval
 ```
 
-### 3. Ortam Kontrolü, Kod Taraması ve Benchmark
+### 3. Verify Offline Environment, Scan Code & Run Benchmark
 ```bash
-# Çevrimdışı ortam ve stdlib-only doğrulaması (8/8 PASS)
+# Full offline & zero-dependency check (expected: 8/8 PASS)
 python setup/check_offline_env.py --strict
 
-# Hedef dosya veya proje klasörünü tara
-python main.py ./hedef_dosya.c --mode auto
+# Verify local Ollama embedding (768-dim) and structured JSON chat
+python llm.py
 
-# RAG Açık vs. RAG Kapalı Ablation Benchmark
+# Scan a target file or directory
+python main.py ./target_code.c --mode auto --out ./output
+python main.py ./target_code.c --mode fast --out ./output
+
+# Run Precision/Recall/F1 & RAG On vs. Off Ablation benchmark
+python benchmark.py --self-test
 python benchmark.py --limit 7
 ```
 
+### 4. Launch the Local Offline Web UI (No Pip Required)
+ZeroDayAgent includes a built-in, zero-dependency Web UI (`http.server` stdlib) supporting drag-and-drop file upload with auto-scan, direct code pasting, live vulnerability result cards, `rapor.md` download, and a Hybrid RAG Explorer tab:
+```bash
+python web_ui.py
+# Opens http://127.0.0.1:8080 automatically (custom port: python web_ui.py --port 8090)
+```
+
+### 5. Generated Outputs (`./output/`)
+* `rapor.md` — Executive **Top-10 Summary Table** and detailed vulnerability cards with verbatim evidence and remediation guidance.
+* `rapor.json` — Machine-readable full findings list conforming to `contract.md`.
+* `coverage.json` — Proof of scanned files, chunks, groups, and elapsed time.
+* `agent_trace.jsonl` — Step-by-step execution trace of scanner, tool calls, and verifier decisions.
+
 ---
 
-## 📜 Lisans
+## 📜 Open-Source & License Statement
 
-Bu proje **[MIT Lisansı](./LICENSE)** altında açık kaynak olarak sunulmaktadır.
-* **Çekirdek Dil Modeli:** `Qwen2.5-Coder` (Apache License 2.0) & `nomic-embed-text` (Apache License 2.0)
-* **Yerel Çıkarım Motoru:** `Ollama` (MIT License)
-* **Proje Kod Tabanı:** Yalnızca Python 3.10+ Standart Kütüphanesi (`stdlib`)
+This project is released under the **[MIT License](./LICENSE)**. No commercial SAST tools or external cloud APIs are used:
+* **Core Models:** `Qwen2.5-Coder` (Apache License 2.0) & `nomic-embed-text` (Apache License 2.0)
+* **Local Inference Engine:** `Ollama` (MIT License)
+* **Application Codebase:** 100% Python 3.10+ Standard Library (`stdlib`)
